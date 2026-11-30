@@ -2,7 +2,9 @@ import {parse} from 'mathjs';
 import {isAlgebraSymbol} from '../symbols/algebra-symbols.js';
 import {ComputeEngine} from '@cortex-js/compute-engine';
 import {greekNames,capitalGreekNames,mathJsonGreek} from '../symbols/greek.js';
-const ce=new ComputeEngine();
+// Created on first use: the engine is large and most screens never need it.
+let engine=null;
+const ce={parse:(...args)=>(engine??=new ComputeEngine()).parse(...args)};
 export function sourceToLatex(source){
  const relation=source.match(/<=|>=|=|<|>/)?.[0];
  if(relation){const [a,b]=source.split(relation);return sourceToLatex(a)+({'<=':'\\le ', '>=':'\\ge '}[relation]||relation)+sourceToLatex(b);}

@@ -5,11 +5,17 @@
   "private": true,
   "type": "module",
   "main": "electron/main.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "sideEffects": false,
   "scripts": {
     "build": "node scripts/build.mjs",
     "start": "npm run build && electron .",
     "test": "node --test \"tests/**/*.test.mjs\"",
-    "format": "prettier --write \"src/**/*.js\" \"electron/**/*.{js,cjs}\" \"tests/**/*.mjs\" \"scripts/**/*.mjs\""
+    "format": "prettier --write \"src/**/*.js\" \"electron/**/*.{js,cjs}\" \"tests/**/*.mjs\" \"scripts/**/*.mjs\"",
+    "check": "npm test && npm audit --audit-level=high",
+    "format:check": "prettier --check \"src/**/*.js\" \"electron/**/*.{js,cjs}\" \"tests/**/*.mjs\" \"scripts/**/*.mjs\""
   },
   "dependencies": {
     "@cortex-js/compute-engine": "^0.140.0",

@@ -3,15 +3,29 @@
 // narrow API in preload.cjs, and every argument is checked again here.
 import {app, BrowserWindow, ipcMain, dialog, session, Menu} from 'electron';
 import {fileURLToPath} from 'node:url';
-import {dirname, join} from 'node:path';
-import {readFile, writeFile} from 'node:fs/promises';
+import {dirname, join, resolve} from 'node:path';
+import {readFile, writeFile, stat} from 'node:fs/promises';
 import {createFileStore} from './storage/file-store.js';
 import {createProject, validateProject, LIMITS} from '../src/storage/schema.js';
 import {ENGINE_VERSION} from '../src/core/version.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
+const pagePath = join(here, '..', 'dist', 'index.html');
+/** True only for our own bundled page (file URL compared as a normalised path). */
+function isOurPage(url) {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'file:') return false;
+    const a = resolve(fileURLToPath(parsed)), b = resolve(pagePath);
+    return process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b;
+  } catch {
+    return false;
+  }
+}
 let store;
 let mainWindow;
+let allowClose = false;
+let closeTimer = null;
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -30,13 +44,38 @@ function createWindow() {
       spellcheck: false,
     },
   });
-  mainWindow.loadFile(join(here, '..', 'dist', 'index.html'));
+  mainWindow.loadFile(pagePath);
+
+  // Closing: ask the UI to finish saving first, so the last edits are never
+  // lost. If the UI does not answer within 3 s, close anyway.
+  mainWindow.on('close', (event) => {
+    if (allowClose) return;
+    event.preventDefault();
+    if (closeTimer) return; // already waiting for the UI
+    mainWindow.webContents.send('app:flush');
+    closeTimer = setTimeout(() => {
+      allowClose = true;
+      mainWindow?.close();
+    }, 3000);
+  });
+  mainWindow.on('closed', () => {
+    clearTimeout(closeTimer);
+    closeTimer = null;
+    mainWindow = null;
+    allowClose = false;
+  });
 }
+ipcMain.on('app:flushed', (event) => {
+  if (!mainWindow || event.sender !== mainWindow.webContents) return;
+  allowClose = true;
+  mainWindow.close();
+});
 
 // ---- Security: no navigation, no new windows, no permissions -------------
 app.on('web-contents-created', (_event, contents) => {
   contents.setWindowOpenHandler(() => ({action: 'deny'}));
   contents.on('will-navigate', (event) => event.preventDefault());
+  contents.on('will-redirect', (event) => event.preventDefault());
   contents.on('will-attach-webview', (event) => event.preventDefault());
 });
 
@@ -44,8 +83,8 @@ app.on('web-contents-created', (_event, contents) => {
 const isId = (v) => typeof v === 'string' && /^[a-z0-9][a-z0-9-]{7,63}$/.test(v);
 function handle(channel, fn) {
   ipcMain.handle(channel, async (event, ...args) => {
-    // Only our own window, loaded from our own files, may call in.
-    if (event.senderFrame?.url && !event.senderFrame.url.startsWith('file://')) throw Error('Refused.');
+    // Only our own page, in our own window, may call in.
+    if (!mainWindow || event.sender !== mainWindow.webContents || !isOurPage(event.senderFrame?.url)) throw Error('Refused.');
     return fn(...args);
   });
 }
@@ -96,14 +135,26 @@ function registerIpc() {
       filters: [{name: 'Calculus Lab project', extensions: ['json']}],
     });
     if (canceled || !filePaths[0]) return {cancelled: true};
+    // Check the size before reading, so a huge file is never loaded into memory.
+    if ((await stat(filePaths[0])).size > LIMITS.fileBytes) throw Error('Project file is larger than 2 MB.');
     const text = await readFile(filePaths[0], 'utf8');
     return store.importText(text, {engineVersion: ENGINE_VERSION});
   });
 }
 
+// One running copy only: two copies writing the same project files would
+// fight over revisions. A second launch focuses the existing window instead.
+if (!app.requestSingleInstanceLock()) app.quit();
+app.on('second-instance', () => {
+  if (!mainWindow) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.focus();
+});
+
 app.whenReady().then(() => {
   // No camera, microphone, notifications, geolocation… for anyone.
   session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
+  session.defaultSession.setPermissionCheckHandler(() => false);
   store = createFileStore(join(app.getPath('userData'), 'projects'));
   registerIpc();
   if (app.isPackaged) Menu.setApplicationMenu(null);

@@ -14,4 +14,10 @@ contextBridge.exposeInMainWorld('calculusLab', {
     exportFile: (id) => ipcRenderer.invoke('projects:export', id),
     importFile: () => ipcRenderer.invoke('projects:import'),
   },
+  // Close handshake: main asks, the UI saves, then confirms.
+  onFlushRequest: (callback) => {
+    ipcRenderer.removeAllListeners('app:flush');
+    ipcRenderer.on('app:flush', () => callback()); // the event object is never passed to the UI
+  },
+  flushed: () => ipcRenderer.send('app:flushed'),
 });

@@ -40,4 +40,24 @@ const html = await readFile('src/ui/index.html', 'utf8');
 assert.match(html, /Content-Security-Policy" content="default-src 'none'; script-src 'self';/);
 assert.ok(!/unsafe-(inline|eval)/.test(html), 'CSP must not allow unsafe-inline or unsafe-eval');
 assert.ok(!/<script>[^<]/.test(html), 'no inline scripts');
-console.log('PASS: architecture — pure core, pure app/storage, no raw HTML, hardened window, strict CSP.');
+// 5. Electron hardening that must never disappear.
+for (const guard of ['requestSingleInstanceLock', 'setPermissionRequestHandler', 'setPermissionCheckHandler', "'will-navigate'", "'will-redirect'", 'setWindowOpenHandler', 'isOurPage(']) {
+  assert.ok(main.includes(guard), `electron/main.js lost ${guard}`);
+}
+// 6. The preload bridge stays small: exactly these functions reach the UI.
+const preload = await readFile('electron/preload.cjs', 'utf8');
+const exposed = [...preload.matchAll(/^\s+(\w+): \(/gm)].map((m) => m[1]).sort();
+assert.deepEqual(exposed, ['create', 'exportFile', 'flushed', 'importFile', 'info', 'list', 'load', 'onFlushRequest', 'remove', 'save'].sort(), 'preload API changed: update this test and docs/SECURITY.md on purpose');
+// 7. Every workspace view offers the same interface, and no UI file grows into a monolith again.
+for (const f of await files('src/ui/views')) {
+  const s = await readFile(f, 'utf8');
+  for (const name of ['fillInputs', 'calculate', 'rerender', 'check', 'relabel', 'wire', 'show']) {
+    assert.ok(new RegExp(`export (?:function|const) ${name}\\b`).test(s), `${f} must export ${name}`);
+  }
+}
+for (const f of [...(await files('src/ui')), ...(await files('src/app')), ...(await files('electron'))]) {
+  const lines = (await readFile(f, 'utf8')).split('\n').length;
+  if (f.endsWith('messages.js')) continue; // dictionary, not logic
+  assert.ok(lines <= 400, `${f} has ${lines} lines; split it (limit 400)`);
+}
+console.log('PASS: architecture — pure core, pure app/storage, no raw HTML, hardened window, strict CSP, small preload, uniform views, no monolith files.');

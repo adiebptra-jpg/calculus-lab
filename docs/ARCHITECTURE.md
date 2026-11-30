@@ -27,16 +27,29 @@ Panah hanya boleh mengarah ke bawah. `core` tidak tahu ada `app`, `app` tidak ta
 | `src/core/` | Semua matematika: rumus, kalkulus, aljabar, matriks, segitiga, vektor | mathjs, nerdamer, file lain di `core` | DOM, Electron, file, jaringan |
 | `src/storage/` | Skema & validasi format proyek | `core/version.js` | DOM, Electron, file |
 | `src/app/` | Mengubah state proyek menjadi hasil siap tampil; grafik → polyline; geometri segitiga (`triangle-diagram.js`); posisi menu melayang (`floating.js`); teks dua bahasa (`app/i18n`) | `core`, `storage` | DOM, Electron |
-| `src/ui/` | Tampilan: membaca input, menggambar hasil; `file-menu.js` = menu melayang | `app`, `storage`, `window.calculusLab` | `innerHTML`, akses file langsung |
+| `src/ui/` | Tampilan, dipecah per tanggung jawab (lihat di bawah) | `app`, `storage`, `window.calculusLab` | `innerHTML`, akses file langsung |
 | `electron/` | Jendela, menu, dialog, baca/tulis file | Node, Electron, `storage`, `core/version.js` | menghitung matematika |
 | `src/friday/` | Dicadangkan, belum aktif | — | — |
 
 `tests/architecture.test.mjs` memeriksa aturan-aturan ini secara otomatis. Kalau ada yang melanggar, `npm test` gagal.
 
+## Susunan `src/ui`
+| File | Tugas |
+|---|---|
+| `main.js` | Titik mulai: menyalakan aplikasi, tab, catatan, bahasa, tema, Ctrl+S, penutupan |
+| `context.js` | Alat bersama: `$`, `el`, `fill`, `svgEl`, preferensi, `t()`, status, dan objek `app` (state, info, hasil terakhir) |
+| `save.js` | Autosave: jeda 1 detik, satu simpan dalam satu waktu, tidak kehilangan ketikan |
+| `project.js` | Aksi proyek dari menu melayang dan pemilihan proyek saat mulai |
+| `workspaces.js` | Keempat tampilan di balik satu antarmuka |
+| `views/functions.js`, `algebra.js`, `matrix.js`, `trig.js` | Satu file per tab. Masing-masing mengekspor `fillInputs, calculate, rerender, check, relabel, wire, show` |
+| `file-menu.js` | Menu melayang ala AssistiveTouch |
+
+Saat UI Figma masuk, cukup isi `views/` dan `index.html`/`styles.css` yang diganti. `save.js`, `project.js`, dan `context.js` tetap bisa dipakai.
+
 ## Kenapa disusun begini
 - **Redesign tidak menyentuh matematika.** Saat UI Figma masuk, cukup `src/ui/` yang diganti. `core` dan `app` tetap.
 - **Matematika bisa dites tanpa membuka aplikasi.** Semua yang ada di `core` dan `app` bisa dites dengan `node`.
-- **Keamanan berlapis.** UI berjalan di sandbox tanpa Node. Satu-satunya pintu ke disk adalah 7 fungsi di `preload.cjs`, dan setiap argumen diperiksa ulang di `main.js`. Ini sama seperti pintu gedung yang punya satu meja resepsionis.
+- **Keamanan berlapis.** UI berjalan di sandbox tanpa Node. Satu-satunya pintu ke disk adalah 10 fungsi di `preload.cjs`, dan setiap argumen diperiksa ulang di `main.js`. Ini sama seperti pintu gedung yang punya satu meja resepsionis.
 - **Arc Lab nanti tinggal membaca format proyek** yang dijelaskan di `PROJECT-FORMAT.md`.
 
 ## Alur satu perhitungan (contoh: limit)
@@ -54,7 +67,10 @@ Panah hanya boleh mengarah ke bawah. `core` tidak tahu ada `app`, `app` tidak ta
 2. Tulis tesnya di `tests/core/`.
 3. Buat pengendali di `src/app/workspaces/`, yang mengembalikan `{ok, …}` atau `{ok:false, error}`.
 4. Kalau fitur itu perlu disimpan: tambahkan field di `src/storage/schema.js` (`defaultWorkspaces` + validasi), naikkan `FORMAT_VERSION`, dan tulis migrasinya di `parseProject`.
-5. Terakhir, baru UI-nya.
+5. Terakhir, buat UI-nya di `src/ui/views/`, lalu daftarkan di `src/ui/workspaces.js`.
+
+## Penutupan aplikasi
+Saat jendela ditutup, `electron/main.js` meminta UI menyelesaikan penyimpanan dulu (`app:flush`). UI menjalankan `flushSave()` lalu menjawab `app:flushed`. Kalau UI tidak menjawab dalam 3 detik, aplikasi tetap ditutup. Jadi ketikan terakhir tidak hilang.
 
 ## Dua bahasa (Indonesia & Inggris)
 - Semua teks yang dibaca pengguna ada di `src/app/i18n/messages.js`, dengan kunci yang sama untuk `id` (bawaan) dan `en`.
