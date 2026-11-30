@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import {calculateMatrix} from '../../src/core/matrix/matrix.js';
+import {findIntersections} from '../../src/core/analysis/intersections.js';
+import {compileExpression} from '../../src/core/expression/compile.js';
+const A=[[-2,0,-5],[1,3,0],[-1,4,-8]],number=s=>String(s).split('/').map(Number).reduce((a,b)=>a/b),numeric=m=>m.map(r=>r.map(number));
+const near=(a,b,t=1e-7)=>assert.ok(Math.abs(a-b)<=t,`${a} ≠ ${b}`);
+const det=a=>a.length===1?a[0][0]:a[0].reduce((s,v,j)=>s+(-1)**j*v*det(a.slice(1).map(r=>r.filter((_,k)=>j!==k))),0);
+assert.equal(calculateMatrix('determinant',A).scalar,'13');
+const inverse=calculateMatrix('inverse',A);assert.ok(inverse.steps.some(s=>s.split===3));
+const identity=numeric(calculateMatrix('multiply',A,inverse.matrix).matrix);assert.deepEqual(identity,[[1,0,0],[0,1,0],[0,0,1]]);
+assert.equal(calculateMatrix('determinant',[['1/2','1/3'],['2','-1']]).scalar,'-7/6');
+assert.equal(calculateMatrix('determinant',[[0,2],[3,4]]).scalar,'-6');
+assert.equal(calculateMatrix('inverse',[[1,2],[2,4]]).singular,true);
+assert.deepEqual(calculateMatrix('rref',[[0,2,4],[0,4,8]]).matrix,[['0','1','2'],['0','0','0']]);
+assert.deepEqual(calculateMatrix('transpose',[[1,2,3],[4,5,6]]).matrix,[['1','4'],['2','5'],['3','6']]);
+assert.deepEqual(calculateMatrix('multiply',[[1,2,3],[4,5,6]],[[1,0],[0,1],[1,1]]).matrix,[['4','5'],['10','11']]);
+assert.deepEqual(calculateMatrix('add',[['0.1','2e-2']],[['1/5','0.01']]).matrix,[['3/10','3/100']]);
+assert.deepEqual(calculateMatrix('subtract',[[1,2]],[[3,4]]).matrix,[['-2','-2']]);
+assert.throws(()=>calculateMatrix('inverse',[[1,2]]),/square/);assert.throws(()=>calculateMatrix('add',[[1]],[[1,2]]),/same dimensions/);
+assert.throws(()=>calculateMatrix('multiply',[[1,2]],[[1,2]]),/must match/);assert.throws(()=>calculateMatrix('determinant',[['1/0']]),/zero denominator/);
+assert.throws(()=>calculateMatrix('determinant',[['']]),/Fill every/);
+for(let k=0;k<24;k++){const a=Array.from({length:4},(_,i)=>Array.from({length:4},(_,j)=>((k*17+i*7+j*11+i*j*3)%13)-6));assert.equal(number(calculateMatrix('determinant',a).scalar),det(a));if(det(a)!==0){const r=numeric(calculateMatrix('multiply',a,calculateMatrix('inverse',a).matrix).matrix);r.forEach((row,i)=>row.forEach((v,j)=>near(v,i===j?1:0)));}}
+const curves=(sources,angle)=>sources.map(source=>({...compileExpression(source,angle),source}));
+function roots(sources,lo,hi,expected,angle){const r=findIntersections(curves(sources,angle),lo,hi);assert.equal(r.points.length,expected.length,JSON.stringify({sources,actual:r.points,expected}));r.points.forEach((p,i)=>{near(p.x,expected[i]);near(curves(sources,angle)[p.i].eval(p.x),curves(sources,angle)[p.j].eval(p.x));});return r;}
+roots(['x^2','2*x'],-1,3,[0,2]);roots(['(x-0.123)^2','0'],-1,1,[.123]);roots(['x^2+1e-12','0'],-1,1,[]);roots(['(x-0.123)^2+1e-12','0'],-1,1,[]);
+roots(['x^2+1e-12','x^2'],-1,1,[]);roots(['1/(x-0.123)','0'],-1,1,[]);roots(['1/x','x'],-3,3,[-1,1]);
+roots(['sin(x)','0'],-2*Math.PI,2*Math.PI,[-2*Math.PI,-Math.PI,0,Math.PI,2*Math.PI]);roots(['sin(x)','0'],-180,180,[-180,0,180],'deg');
+roots(['sin(x-0.123)^2','0'],-1,1,[.123]);roots(['sqrt(x)','-1'],-2,2,[]);roots(['floor(x)','0.5'],-2,2,[]);
+assert.ok(findIntersections(curves(['x^2','x*x']),-2,2).notes.length);assert.ok(findIntersections(curves(['x/x','1']),-2,2).notes.length);
+assert.throws(()=>findIntersections(curves(['x','0']),2,1),/From/);
+console.log('PASS: exact matrix operations, determinant swaps, inverse identity, singular and invalid matrices; crossings, tangencies, near misses, asymptotes, domains, degrees and overlapping curves.');

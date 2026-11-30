@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en" data-theme="night">
+<head>
+<meta charset="utf-8">
+<!-- Strict CSP (SAFE-03): only our own bundled files; no inline scripts, no eval, no network. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculus Lab</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="bar">
+  <strong class="brand">∫ Calculus Lab</strong>
+  <label class="project">Project
+    <select id="projectSelect" aria-label="Open project"></select>
+  </label>
+  <button id="newProject" type="button">New</button>
+  <button id="saveProject" type="button" title="Ctrl+S">Save</button>
+  <button id="exportProject" type="button">Export</button>
+  <button id="importProject" type="button">Import</button>
+  <button id="deleteProject" type="button">Delete</button>
+  <span id="saveStatus" class="status" role="status" aria-live="polite"></span>
+  <button id="themeToggle" type="button" aria-pressed="true">Night</button>
+</header>
+<p id="engineNotice" class="notice" hidden></p>
+
+<nav class="tabs" role="tablist" aria-label="Workspaces">
+  <button role="tab" data-workspace="functions">Functions &amp; Graphs</button>
+  <button role="tab" data-workspace="algebra">Algebra</button>
+  <button role="tab" data-workspace="matrix">Matrices</button>
+  <button role="tab" data-workspace="trig">Triangles</button>
+</nav>
+
+<main>
+  <section id="ws-functions" class="workspace" hidden>
+    <div class="panel input">
+      <label>f(x) =<input id="fnExpression" autocomplete="off" spellcheck="false" maxlength="400"></label>
+      <div class="row">
+        <label>Angle<select id="fnAngle"><option value="rad">Radians</option><option value="deg">Degrees</option></select></label>
+        <label>Operation<select id="fnOperation">
+          <option value="evaluate">Evaluate f(x)</option>
+          <option value="derivative">Derivative</option>
+          <option value="antiderivative">Antiderivative</option>
+          <option value="integral">Definite integral</option>
+          <option value="limit">Limit</option>
+        </select></label>
+      </div>
+      <div class="row" data-for="evaluate derivative"><label>x =<input id="fnX" inputmode="decimal"></label></div>
+      <div class="row" data-for="integral"><label>from a =<input id="fnA" inputmode="decimal"></label><label>to b =<input id="fnB" inputmode="decimal"></label></div>
+      <div class="row" data-for="limit">
+        <label>x →<input id="fnPoint" placeholder="2, ∞ or −∞"></label>
+        <label>Side<select id="fnDirection"><option value="both">Both</option><option value="left">Left (⁻)</option><option value="right">Right (⁺)</option></select></label>
+      </div>
+      <button id="fnCalculate" class="primary" type="button">Calculate</button>
+      <div id="fnResult" class="result" aria-live="polite"></div>
+      <p class="hint">Use x, + − * / ^, sqrt, root(x,n), sin, cos, tan, ln, log(x,b), exp, abs, pi, e.</p>
+    </div>
+    <div class="panel graph">
+      <canvas id="graph" aria-label="Graph of f(x)"></canvas>
+      <div class="row"><button id="zoomIn" type="button">+</button><button id="zoomOut" type="button">−</button><button id="resetView" type="button">Reset view</button></div>
+    </div>
+  </section>
+
+  <section id="ws-algebra" class="workspace" hidden>
+    <div class="panel input">
+      <label>Expression<input id="algExpression" autocomplete="off" spellcheck="false" maxlength="600"></label>
+      <button id="algSimplify" class="primary" type="button">Simplify</button>
+      <div id="algResult" class="result" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section id="ws-matrix" class="workspace" hidden>
+    <div class="panel input">
+      <label>Operation<select id="mxOperation"></select></label>
+      <div class="matrices">
+        <fieldset><legend>A</legend><div class="row"><label>rows<input id="mxARows" type="number" min="1" max="8"></label><label>cols<input id="mxACols" type="number" min="1" max="8"></label></div><div id="mxA" class="grid"></div></fieldset>
+        <fieldset id="mxBField"><legend>B</legend><div class="row"><label>rows<input id="mxBRows" type="number" min="1" max="8"></label><label>cols<input id="mxBCols" type="number" min="1" max="8"></label></div><div id="mxB" class="grid"></div></fieldset>
+      </div>
+      <button id="mxCalculate" class="primary" type="button">Calculate</button>
+      <div id="mxResult" class="result" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section id="ws-trig" class="workspace" hidden>
+    <div class="panel input">
+      <div class="row">
+        <label>Known values<select id="trCase"></select></label>
+        <label>Angles in<select id="trUnit"><option value="deg">Degrees</option><option value="rad">Radians</option></select></label>
+      </div>
+      <div id="trFields" class="row"></div>
+      <button id="trSolve" class="primary" type="button">Solve</button>
+      <div id="trResult" class="result" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="panel notes">
+    <label>Project notes<textarea id="notes" maxlength="20000" rows="3"></textarea></label>
+  </section>
+</main>
+<footer id="footer" class="footer"></footer>
+<script src="renderer.js"></script>
+</body>
+</html>

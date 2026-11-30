@@ -1,0 +1,24 @@
+{
+  "name": "calculus-lab",
+  "version": "0.1.0",
+  "description": "Calculus Lab — a desktop mathematics workspace by Lost +n Desa.",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.js",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "npm run build && electron .",
+    "test": "node --test \"tests/**/*.test.mjs\"",
+    "format": "prettier --write \"src/**/*.js\" \"electron/**/*.{js,cjs}\" \"tests/**/*.mjs\" \"scripts/**/*.mjs\""
+  },
+  "dependencies": {
+    "@cortex-js/compute-engine": "^0.140.0",
+    "mathjs": "14.8.1",
+    "nerdamer": "1.1.13"
+  },
+  "devDependencies": {
+    "electron": "^37.2.0",
+    "esbuild": "0.25.10",
+    "prettier": "^3.3.0"
+  }
+}

@@ -1,0 +1,17 @@
+// The ONLY bridge between the UI and the main process. Keep it small: every
+// function here is something a malicious script in the UI could also call.
+// (CommonJS because sandboxed preloads cannot be ES modules.)
+const {contextBridge, ipcRenderer} = require('electron');
+
+contextBridge.exposeInMainWorld('calculusLab', {
+  info: () => ipcRenderer.invoke('app:info'),
+  projects: {
+    list: () => ipcRenderer.invoke('projects:list'),
+    load: (id) => ipcRenderer.invoke('projects:load', id),
+    create: (name) => ipcRenderer.invoke('projects:create', name),
+    save: (project) => ipcRenderer.invoke('projects:save', project),
+    remove: (id) => ipcRenderer.invoke('projects:remove', id),
+    exportFile: (id) => ipcRenderer.invoke('projects:export', id),
+    importFile: () => ipcRenderer.invoke('projects:import'),
+  },
+});

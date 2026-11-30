@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {parseInput} from '../../src/core/expression/compile.js';
+import {parseDomain,restrictCurve} from '../../src/core/analysis/domain.js';
+import {findIntersections} from '../../src/core/analysis/intersections.js';
+const curve=(s,d={})=>restrictCurve(parseInput(s),parseDomain(d));
+const pieces=[curve('2*sqrt(x+3)',{min:-3,max:-2,includeMax:false}),curve('-x',{min:-2,max:2}),curve('-2*sqrt(3-x)',{min:2,max:3,includeMin:false})];
+assert.equal(pieces[0].eval(-3),0);assert.ok(Number.isNaN(pieces[0].eval(-2)));assert.equal(pieces[1].eval(-2),2);assert.equal(pieces[1].eval(2),-2);assert.ok(Number.isNaN(pieces[2].eval(2)));assert.equal(Math.abs(pieces[2].eval(3)),0);
+assert.ok(Number.isNaN(pieces[1].eval(2.1)));assert.equal(findIntersections(pieces,-4,4).points.length,0);
+assert.equal(findIntersections([curve('x',{min:0,max:1}),curve('-x',{min:-1,max:0})],-2,2).points.length,1);
+assert.equal(findIntersections([curve('x',{min:0,max:1,includeMin:false}),curve('-x')],-2,2).points.length,0);
+assert.equal(findIntersections([curve('x',{min:0,max:1}),curve('x',{min:2,max:3})],-4,4).notes.length,0);
+assert.match(findIntersections([curve('x',{min:0,max:2}),curve('x',{min:1,max:3})],-4,4).notes[0],/shared domain/);
+assert.equal(findIntersections([curve('sin(x)',{min:-.000001,max:.000001}),curve('0')],-100,100).points.length,1);
+assert.throws(()=>parseDomain({min:2,max:1}),/smaller/);assert.throws(()=>parseDomain({min:'abc'}),/finite/);assert.equal(curve('x').eval(200),200);
+console.log('PASS: piecewise domains, open/closed endpoints, shared endpoint intersections, disjoint/overlapping domains, narrow-domain search, validation and unbounded defaults.');

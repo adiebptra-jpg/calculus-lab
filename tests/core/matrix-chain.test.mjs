@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {multiplyMatrices,calculateMatrix,matrixName} from '../../src/core/matrix/matrix.js';
+const A=[['1','2'],['3','4']],B=[['2','0'],['0','3']],C=[['1'],['2']];
+assert.deepEqual(multiplyMatrices([A,B,C]).matrix,[['14'],['30']]);
+assert.deepEqual(multiplyMatrices([B,A,C]).matrix,[['10'],['33']]);
+assert.deepEqual(calculateMatrix('multiply',A,B).matrix,[['2','6'],['6','12']]);
+assert.deepEqual(multiplyMatrices([[['1/2','1/3']],B,[['3'],['4']]]).matrix,[['7']]);
+assert.deepEqual(multiplyMatrices(Array.from({length:12},()=>[['1/2']])).matrix,[['1/4096']]);
+const big='999999999999999999999999';
+assert.deepEqual(multiplyMatrices([[[big]],[[big]],[['2']]]).matrix,[[(BigInt(big)**2n*2n).toString()]]);
+assert.throws(()=>multiplyMatrices([A,B,[['1'],['2'],['3']]]),/B has 2 columns but C has 3 rows/);
+assert.throws(()=>multiplyMatrices([A,B,[[''],['2']]]),/C/);
+assert.throws(()=>multiplyMatrices([A]),/at least two/);
+const long=multiplyMatrices(Array.from({length:27},()=>[['1']]));
+assert.equal(matrixName(26),'AA');assert.ok(long.title.endsWith(' × AA'));
+assert.deepEqual(long.matrix,[['1']]);
+assert.deepEqual(multiplyMatrices([A,B,C]).steps.filter(s=>s.title.startsWith('Result of')).map(s=>s.matrix),[[['2','6'],['6','12']],[['14'],['30']]]);
+console.log('PASS: matrix chains, ordering, rectangular dimensions, exact fractions, large intermediate values, validation, labels, and intermediate steps.');

@@ -1,1 +1,25 @@
-# calculus-lab
+# Calculus Lab
+
+Ruang kerja matematika desktop (Windows) oleh Lost +n Desa: fungsi & grafik, aljabar, limit, turunan, integral, matriks, dan segitiga. Berjalan sepenuhnya offline, dan proyek disimpan hanya di komputer pengguna.
+
+Status: **Tahap 1, fondasi**. Mesin matematika dari prototipe sudah dipindah, penyimpanan lokal baru sudah ada, dan UI-nya masih sementara. UI desain Figma dan FRIDAY menyusul.
+
+## Menjalankan
+
+Butuh [Node.js](https://nodejs.org) 20 atau lebih baru.
+
+```sh
+npm install     # sekali saja: memasang Electron, mathjs, nerdamer, dan lainnya
+npm test        # semua tes harus PASS
+npm start       # build UI lalu membuka aplikasi
+```
+
+Proyek tersimpan di `%APPDATA%\calculus-lab\projects\` (path lengkapnya tampil di bagian bawah aplikasi).
+
+## Dokumen
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): susunan kode dan aturannya. **Baca ini dulu.**
+- [docs/PROJECT-FORMAT.md](docs/PROJECT-FORMAT.md): format file proyek (nanti dibaca Arc Lab).
+- [docs/ENGINE-LIMITS.md](docs/ENGINE-LIMITS.md): apa yang bisa dan tidak bisa dihitung engine.
+- [docs/CHANGES-FROM-PROTOTYPE.md](docs/CHANGES-FROM-PROTOTYPE.md): apa yang diambil dari prototipe `the-arc-lab` dan apa yang diperbaiki.
+
+Kebutuhan produk: PRD Calculus Lab v0.2 (folder Document).

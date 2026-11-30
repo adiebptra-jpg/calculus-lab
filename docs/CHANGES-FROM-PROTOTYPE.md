@@ -1,0 +1,41 @@
+# Dari prototipe `the-arc-lab` ke Calculus Lab
+
+Prototipe dipakai sebagai sumber **logika dasar**. Kode matematika yang sudah teruji disalin apa adanya (hanya jalur impornya yang diubah), lalu diperbaiki di tempat-tempat yang ditemukan audit (30 Nov 2026).
+
+## Diambil (logika dasar)
+| Prototipe | Sekarang |
+|---|---|
+| `src/engine.js` | dipecah: `core/expression/compile.js`, `core/calculus/numeric.js`, `core/calculus/symbolic.js`, `core/expression/math.js` |
+| `infinity-limit.js` | `core/calculus/limit-infinity.js` |
+| `algebra.js`, `algebra-limit.js`, `exact.js` | `core/algebra/simplify.js`, `limit.js`, `exact.js` |
+| `domain.js`, `intersections.js`, `curve-analysis.js`, `inverse.js` | `core/analysis/` |
+| `matrix-engine.js` | `core/matrix/matrix.js` |
+| `trig-engine.js` | `core/trig/triangle.js` |
+| `vector-engine.js` | `core/vector/vector.js` |
+| `greek.js`, `algebra-symbols.js`, `notation.js` | `core/symbols/` |
+| `math-format.js` | `core/format/latex.js` |
+| 9 file tes regresi | `tests/core/*.test.mjs` (bagian UI/JSDOM dibuang) |
+
+## Ditinggalkan
+- Semua `src/arc/*` (shell Arc Lab, Statics, beam, penyimpanan Arc Lab) beserta tesnya. Ini menjawab audit A1.
+- `app.js` (54 KB) beserta UI lama. Penggantinya: `src/app/` (pengendali murni) dan `src/ui/` (sementara).
+- Server FRIDAY dan Worker ChatGPT Sites. FRIDAY ditunda (audit A2).
+- Ekspor zip source code publik dan `source-viewer.js` (audit B2).
+- MathLive dan Three.js. Keduanya kembali saat UI Figma dan grafik 3D dibangun.
+
+## Diperbaiki
+| Audit | Perbaikan | Tes |
+|---|---|---|
+| A3 | Proyek mencatat `engineVersion`, `revision`, `savedAt`. Peringatan tampil kalau engine berbeda | `tests/storage/file-store.test.mjs` |
+| B1 | CSP ketat (`script-src 'self'`, tanpa inline/eval) + jendela Electron sandbox | `tests/architecture.test.mjs` |
+| B3 | Impor maksimal 2 MB, setiap teks dibatasi panjangnya, field tak dikenal ditolak, tanpa `innerHTML` sama sekali | `file-store.test.mjs`, `architecture.test.mjs` |
+| B4 | Langkah limit tidak lagi membesar bersama \|a\|. ±∞ geometris terdeteksi. ≈0 menggantikan −3,5e−7. Workspace Functions memakai jalur limit eksak (`computeLimit`). `different` tidak lagi menampilkan "Infinity" | `tests/core/audit-fixes.test.mjs`, `tests/app/workspaces.test.mjs` |
+| B5 | Solver segitiga punya mode radian, dan input boleh memakai π | `audit-fixes.test.mjs` |
+| C1 | Arsitektur berlapis dengan aturan yang dites otomatis | `architecture.test.mjs` |
+| C2 | Kode mati di `antiderivative` dihapus | — |
+
+## Belum dikerjakan (tahap berikutnya)
+- UI dari desain Figma (Liquid Glass siang/malam), editor rumus MathLive, grafik 3D, workspace Vektor, perbandingan beberapa fungsi, analisis ekstrem/asimtot/invers di UI.
+- FRIDAY setelah keputusan hosting.
+- Pemaketan installer Windows (misalnya electron-builder).
+- Merapikan format kode lama yang padat dengan `npm run format` (Prettier).
