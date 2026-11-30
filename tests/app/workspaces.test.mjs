@@ -45,7 +45,8 @@ assert.equal(r.ok, false);
 // Algebra.
 const a = runAlgebra({expression: '(x^2 - 4)/(x - 2)'});
 assert.equal(a.ok, true);
-assert.equal(a.result.replace(/\s/g, ''), 'x+2');
+// Term order is the engine's choice (mathjs 15 gives "2+x"); check the value instead.
+assert.ok(['x+2', '2+x'].includes(a.result.replace(/\s/g, '')), `unexpected simplification: ${a.result}`);
 assert.ok(a.conditions.length > 0);
 
 // Matrix.
