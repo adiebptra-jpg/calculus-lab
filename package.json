@@ -13,12 +13,16 @@
   },
   "dependencies": {
     "@cortex-js/compute-engine": "^0.140.0",
-    "mathjs": "14.8.1",
+    "mathjs": "^15.3.0",
     "nerdamer": "1.1.13"
   },
   "devDependencies": {
-    "electron": "^37.2.0",
+    "electron": "^45.5.0",
     "esbuild": "0.25.10",
     "prettier": "^3.3.0"
+  },
+  "allowScripts": {
+    "electron@45.5.0": true,
+    "esbuild@0.25.10": true
   }
 }
