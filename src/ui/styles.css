@@ -103,3 +103,8 @@ table.matrix td { padding: 4px 10px; text-align: right; border-left: 1px solid v
 .fab-menu .rename { display: flex; gap: 6px; padding: 4px 0; }
 .fab-menu .rename input { flex: 1; min-width: 0; }
 @media (prefers-reduced-motion: reduce) { .fab { transition: opacity .15s; } }
+/* Steps panel (Algebra) */
+.steps { margin: 0; padding-left: 22px; display: grid; gap: 14px; }
+.steps li::marker { color: var(--accent); font-weight: 600; }
+.step-title { color: var(--muted); font-size: .92rem; }
+.step-math { font-size: 1.15rem; margin-top: 4px; overflow-wrap: anywhere; }

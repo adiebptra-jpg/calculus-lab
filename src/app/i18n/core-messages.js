@@ -82,6 +82,12 @@ const exact = {
   'No triangle fits these values: the sine rule gives sin B greater than 1.': 'core.trig.sineOver1',
   'No triangle fits these sides and angle.': 'core.trig.noFit',
   'This triangle is too flat to calculate reliably. Choose less extreme values.': 'core.trig.flat',
+  // Algebra step titles
+  'Start with the expression': 'core.alg.step.start',
+  'Distribute products': 'core.alg.step.distribute',
+  'Combine over a common denominator': 'core.alg.step.common',
+  'Expand and collect like terms': 'core.alg.step.expand',
+  'Cancel common factors where allowed': 'core.alg.step.cancel',
   // Domains and intersections
   'Domain bounds must be finite numbers between −1 billion and 1 billion.': 'core.domain.bounds',
   'Domain X min must be smaller than X max.': 'core.domain.order',

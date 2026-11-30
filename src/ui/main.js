@@ -436,14 +436,19 @@ function changeView(change) {
 // Algebra ---------------------------------------------------------------
 function renderAlgebra(r) {
   const box = $('algResult');
-  if (!r.ok) return errorBox(box, r.error);
+  const steps = $('algSteps');
+  $('algStepsEmpty').hidden = r.ok;
+  if (!r.ok) {
+    fill(steps);
+    return errorBox(box, r.error);
+  }
   fill(box,
     el('div', {class: 'line'}, el('b', {textContent: t('alg.result')}), el('span', {class: 'formula', textContent: '= ' + r.result})),
     r.conditions.length ? el('p', {class: 'detail', textContent: t('alg.validWhere', {conditions: r.conditions.map((c) => `${c} ≠ 0`).join(', ')})}) : null,
     r.hasFunctions ? el('p', {class: 'detail', textContent: t('alg.functionsKept')}) : null,
-    el('details', {}, el('summary', {textContent: t('alg.steps')}),
-      el('ol', {}, ...r.steps.map((s) => el('li', {}, el('span', {textContent: s.title + ': '}), el('code', {textContent: s.source}))))),
   );
+  // Steps live in their own panel on the right (the space beside the input).
+  fill(steps, ...r.steps.map((s) => el('li', {}, el('div', {class: 'step-title', textContent: t({core: s.title})}), el('div', {class: 'formula step-math', textContent: s.source}))));
 }
 
 // Matrix ----------------------------------------------------------------

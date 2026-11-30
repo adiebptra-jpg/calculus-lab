@@ -34,8 +34,8 @@ function number(text, name) {
   return v;
 }
 
-/** mathjs writes "e ^ x"; show "e^x" like the user typed it. */
-export const tidy = (source) => String(source).replace(/\s*\^\s*/g, '^');
+import {tidy} from '../format.js';
+export {tidy};
 
 export const activeCurve = (state) => state.curves[state.active] ?? state.curves[0];
 

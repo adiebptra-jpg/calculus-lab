@@ -70,6 +70,7 @@ for (const text of [
   'Rank(A) = 1, the number of pivot rows. Entries below each pivot are zero.',
   'Multiplied from left to right in the displayed order. Each stage uses a row of the previous product dotted with a column of the next matrix. The final result is 2 × 2.',
   'Invalid project (name): must not be empty',
+  'Start with the expression', 'Distribute products', 'Combine over a common denominator', 'Expand and collect like terms', 'Cancel common factors where allowed',
   'f1 / f3: the polynomial expressions coincide on their shared domain within this range; intersections are not isolated.',
   'f2 / f4: equal values span consecutive samples. The curves may overlap on intervals; those samples are not listed as isolated intersections.',
   // mathjs parser
