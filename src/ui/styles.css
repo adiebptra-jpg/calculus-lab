@@ -50,3 +50,7 @@ table.matrix td { padding: 4px 10px; text-align: right; border-left: 1px solid v
 .footer { padding: 8px 16px; color: var(--muted); font-size: .85rem; }
 @media (max-width: 960px) { .workspace { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+.input-error { margin: 0; min-height: 1.2em; color: var(--error); font-size: .9rem; }
+.graph { position: relative; }
+.graph-message { margin: 0; color: var(--muted); font-size: .9rem; }
+.graph-message.problem { color: var(--error); }

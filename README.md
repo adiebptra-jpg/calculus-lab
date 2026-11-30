@@ -2,6 +2,8 @@
 
 Ruang kerja matematika desktop (Windows) oleh Lost +n Desa: fungsi & grafik, aljabar, limit, turunan, integral, matriks, dan segitiga. Berjalan sepenuhnya offline, dan proyek disimpan hanya di komputer pengguna.
 
+Tampilan tersedia dalam **Bahasa Indonesia** (bawaan) dan **English**, dan bisa diganti lewat tombol di kanan atas.
+
 Status: **Tahap 1, fondasi**. Mesin matematika dari prototipe sudah dipindah, penyimpanan lokal baru sudah ada, dan UI-nya masih sementara. UI desain Figma dan FRIDAY menyusul.
 
 ## Menjalankan

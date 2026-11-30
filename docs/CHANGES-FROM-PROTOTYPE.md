@@ -34,7 +34,18 @@ Prototipe dipakai sebagai sumber **logika dasar**. Kode matematika yang sudah te
 | C1 | Arsitektur berlapis dengan aturan yang dites otomatis | `architecture.test.mjs` |
 | C2 | Kode mati di `antiderivative` dihapus | — |
 
+## Perbaikan pengalaman pengguna (30 Nov 2026, setelah Tahap 1)
+| # | Perbaikan | Di mana |
+|---|---|---|
+| 1 | Hasil semua workspace langsung dihitung saat proyek dibuka | `ui/main.js` → `calculateAll()` |
+| 2 | Grafik menjelaskan kenapa kurva tidak muncul | `app/workspaces/functions.js` → `plotFunction()` |
+| 3 | Kesalahan rumus terlihat saat mengetik (setelah jeda 0,5 detik) | `validateFunction()`, `validateAlgebra()` |
+| 4 | Pesan error mudah dipahami, dalam dua bahasa (Indonesia bawaan, Inggris), dengan tombol ganti bahasa | `src/app/i18n/` |
+| 5 | Kalau tidak ada proyek yang bisa dibuka, aplikasi membuat proyek baru, bukan berhenti. File rusak tidak disentuh | `ui/main.js` → `openFirstProject()` |
+
 ## Belum dikerjakan (tahap berikutnya)
+- Panduan untuk pengguna baru (dirancang bersama UI Figma).
+- Terjemahan langkah-langkah penyelesaian matriks dan segitiga.
 - UI dari desain Figma (Liquid Glass siang/malam), editor rumus MathLive, grafik 3D, workspace Vektor, perbandingan beberapa fungsi, analisis ekstrem/asimtot/invers di UI.
 - FRIDAY setelah keputusan hosting.
 - Pemaketan installer Windows (misalnya electron-builder).

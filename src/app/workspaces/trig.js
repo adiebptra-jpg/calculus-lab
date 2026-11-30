@@ -1,4 +1,5 @@
 import {solveTriangle, trigCases, trigNumber} from '../../core/index.js';
+import {fromCore} from '../i18n/index.js';
 
 export const TRIANGLE_CASES = trigCases;
 
@@ -16,6 +17,6 @@ export function runTrig(state) {
       })),
     };
   } catch (e) {
-    return {ok: false, error: e.message};
+    return {ok: false, error: fromCore(e)};
   }
 }

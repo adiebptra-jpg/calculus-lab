@@ -1,15 +1,16 @@
 // Temporary UI for Tahap 1. Its only jobs: read inputs into the project
 // state, ask src/app for results, and draw them. All maths lives in
-// src/core; all file access lives in electron/. This file will be replaced
-// by the Figma design, so it stays deliberately plain.
+// src/core; all file access lives in electron/; all texts live in
+// src/app/i18n. This file will be replaced by the Figma design.
 //
 // Safety rule (SAFE-03): never use innerHTML. Text goes in with textContent.
 import {createState} from '../app/state.js';
-import {runFunctions, plotFunction} from '../app/workspaces/functions.js';
-import {runAlgebra} from '../app/workspaces/algebra.js';
+import {runFunctions, plotFunction, validateFunction} from '../app/workspaces/functions.js';
+import {runAlgebra, validateAlgebra} from '../app/workspaces/algebra.js';
 import {runMatrix, resizeMatrix, MATRIX_OPERATIONS, NEEDS_B} from '../app/workspaces/matrix.js';
 import {runTrig, TRIANGLE_CASES} from '../app/workspaces/trig.js';
 import {samplePolylines, viewBounds, toScreen, gridTicks} from '../app/graph.js';
+import {createTranslator, msg, LANGUAGES, DEFAULT_LANGUAGE} from '../app/i18n/index.js';
 import {isFromOtherEngine} from '../storage/schema.js';
 
 const api = window.calculusLab;
@@ -25,39 +26,60 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 
+// ---------------------------------------------------------------- language
+// The language and theme are viewer preferences, not project data.
+const prefs = {
+  get(key, fallback) { try { return localStorage.getItem('calculus-lab.' + key) ?? fallback; } catch { return fallback; } },
+  set(key, value) { try { localStorage.setItem('calculus-lab.' + key, value); } catch { /* storage unavailable */ } },
+};
+let translator = createTranslator(prefs.get('language', DEFAULT_LANGUAGE));
+const t = (message, params) => translator.t(message, params);
+// Errors from the main process arrive as "Error invoking remote method 'x': Error: …".
+const apiError = (e) => ({core: String(e?.message ?? e).replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/, '')});
+
 let info;
 let state;
 let saveTimer = null;
 let saving = Promise.resolve();
+let lastStatus = null; // {message, isError} — kept so it can be re-translated
+const results = {functions: null, algebra: null, matrix: null, trig: null};
 
 // ---------------------------------------------------------------- status
-function status(text, isError = false) {
-  $('saveStatus').textContent = text;
+function status(message, isError = false) {
+  lastStatus = {message, isError};
+  $('saveStatus').textContent = t(message);
   $('saveStatus').style.color = isError ? 'var(--error)' : '';
 }
 
 // ---------------------------------------------------------------- projects
+let projectItems = [];
 async function refreshProjectList(selectedId) {
-  const items = await api.projects.list();
-  const select = $('projectSelect');
-  select.replaceChildren(
-    ...items.map((p) => el('option', {value: p.id, textContent: p.error ? `${p.name} (damaged)` : p.name})),
+  projectItems = await api.projects.list();
+  renderProjectList(selectedId ?? state?.project.id);
+  return projectItems;
+}
+function renderProjectList(selectedId) {
+  $('projectSelect').replaceChildren(
+    ...projectItems.map((p) => el('option', {value: p.id, textContent: p.error ? t('project.damaged', {name: p.name}) : p.name})),
   );
-  if (selectedId) select.value = selectedId;
-  return items;
+  if (selectedId) $('projectSelect').value = selectedId;
 }
 
 async function openProject(id) {
   await flushSave();
-  const {project, recovered, error} = await api.projects.load(id);
-  state.load(project);
-  fillInputs();
-  if (recovered) status(`Recovered the previous save (${error}).`, true);
-  else status('Saved on this computer');
+  try {
+    const {project, recovered} = await api.projects.load(id);
+    state.load(project);
+    fillInputs();
+    status(recovered ? msg('status.recovered') : msg('status.saved'), recovered);
+  } catch (e) {
+    status(msg('status.openFailed', {error: apiError(e)}), true);
+    $('projectSelect').value = state.project.id;
+  }
 }
 
 function scheduleSave() {
-  status('Unsaved changes…');
+  status(msg('status.unsaved'));
   clearTimeout(saveTimer);
   saveTimer = setTimeout(saveNow, 1000);
 }
@@ -75,9 +97,9 @@ function saveNow() {
       // Keep edits typed while saving: only take the new revision and stamps.
       state.load({...state.project, revision: saved.revision, savedAt: saved.savedAt, engineVersion: saved.engineVersion}, {clean: state.project === snapshot});
       showEngineNotice();
-      status(state.dirty ? 'Unsaved changes…' : 'Saved on this computer');
+      status(msg(state.dirty ? 'status.unsaved' : 'status.saved'));
     } catch (e) {
-      status('Not saved: ' + e.message, true);
+      status(msg('status.notSaved', {error: apiError(e)}), true);
     }
   });
   return saving;
@@ -88,7 +110,7 @@ function showEngineNotice() {
   const p = state.project;
   const notice = $('engineNotice');
   notice.hidden = !isFromOtherEngine(p, info.engineVersion);
-  notice.textContent = `This project was last saved with engine ${p.engineVersion}. Results are recalculated with engine ${info.engineVersion}; check them before relying on old notes.`;
+  notice.textContent = t('engine.notice', {saved: p.engineVersion, current: info.engineVersion});
 }
 
 // ---------------------------------------------------------------- workspaces
@@ -98,6 +120,7 @@ function showWorkspace(name) {
   if (name === 'functions') drawGraph();
 }
 
+/** Put the project's inputs into the form, then calculate everything. */
 function fillInputs() {
   const {workspaces: w, notes, activeWorkspace} = state.project;
   $('fnExpression').value = w.functions.expression;
@@ -113,12 +136,48 @@ function fillInputs() {
   $('trCase').value = w.trig.caseId;
   $('trUnit').value = w.trig.angleUnit;
   $('notes').value = notes;
-  for (const id of ['fnResult', 'algResult', 'mxResult', 'trResult']) $(id).replaceChildren();
   updateOperationFields();
   renderMatrixInputs();
   renderTrigFields();
   showEngineNotice();
+  calculateAll(); // fix 1: an opened project shows its results right away
+  checkInputs();
   showWorkspace(activeWorkspace);
+}
+
+const calculators = {
+  functions: () => runFunctions(state.project.workspaces.functions),
+  algebra: () => runAlgebra(state.project.workspaces.algebra),
+  matrix: () => runMatrix(state.project.workspaces.matrix),
+  trig: () => runTrig(state.project.workspaces.trig),
+};
+const renderers = {functions: renderFunctions, algebra: renderAlgebra, matrix: renderMatrixResult, trig: renderTrigResult};
+
+function calculate(workspace) {
+  results[workspace] = calculators[workspace]();
+  renderers[workspace](results[workspace]);
+}
+function calculateAll() {
+  for (const ws of Object.keys(calculators)) calculate(ws);
+}
+function rerenderResults() {
+  for (const [ws, r] of Object.entries(results)) if (r) renderers[ws](r);
+}
+const errorBox = (box, error) => box.replaceChildren(el('p', {class: 'error', textContent: t(error)}));
+
+// Fix 3: show input problems while typing (after a short pause).
+let checkTimer = null;
+function scheduleCheck() {
+  clearTimeout(checkTimer);
+  checkTimer = setTimeout(checkInputs, 500);
+}
+function checkInputs() {
+  const fnProblem = validateFunction(state.project.workspaces.functions);
+  const algProblem = validateAlgebra(state.project.workspaces.algebra);
+  $('fnInputError').textContent = fnProblem ? t(fnProblem) : '';
+  $('algInputError').textContent = algProblem ? t(algProblem) : '';
+  $('fnExpression').setAttribute('aria-invalid', String(!!fnProblem));
+  $('algExpression').setAttribute('aria-invalid', String(!!algProblem));
 }
 
 // Functions -------------------------------------------------------------
@@ -127,12 +186,13 @@ function updateOperationFields() {
   for (const row of document.querySelectorAll('#ws-functions [data-for]')) row.hidden = !row.dataset.for.split(' ').includes(op);
 }
 
-function renderLines(box, result) {
-  if (!result.ok) return box.replaceChildren(el('p', {class: 'error', textContent: result.error}));
+function renderFunctions(result) {
+  const box = $('fnResult');
+  if (!result.ok) return errorBox(box, result.error);
   box.replaceChildren(
     ...result.lines.flatMap((l) => [
-      el('div', {class: 'line'}, el('b', {textContent: l.label}), el('span', {class: 'formula', textContent: `${l.approximate ? '≈' : '='} ${l.value}`})),
-      l.detail ? el('p', {class: 'detail', textContent: l.detail}) : null,
+      el('div', {class: 'line'}, el('b', {textContent: t(l.label)}), el('span', {class: 'formula', textContent: `${l.approximate ? '≈' : '='} ${t(l.value)}`})),
+      ...l.details.map((d) => el('p', {class: 'detail', textContent: t(d)})),
     ]),
   );
 }
@@ -140,7 +200,7 @@ function renderLines(box, result) {
 function drawGraph() {
   const canvas = $('graph');
   const width = canvas.clientWidth, height = canvas.clientHeight;
-  if (!width || !height) return;
+  if (!width || !height || !state) return;
   const ratio = window.devicePixelRatio || 1;
   canvas.width = width * ratio;
   canvas.height = height * ratio;
@@ -166,7 +226,12 @@ function drawGraph() {
   }
   ctx.strokeStyle = color('--axis');
   ctx.beginPath(); ctx.moveTo(0, s.y(0)); ctx.lineTo(width, s.y(0)); ctx.moveTo(s.x(0), 0); ctx.lineTo(s.x(0), height); ctx.stroke();
-  const f = plotFunction(state.project.workspaces.functions);
+  // Fix 2: say why there is no curve instead of staying silent.
+  const {f, reason} = plotFunction(state.project.workspaces.functions);
+  const message = $('graphMessage');
+  message.hidden = !reason;
+  message.textContent = reason ? t(reason) : '';
+  message.classList.toggle('problem', !!reason && reason.key !== 'graph.empty');
   if (!f) return;
   ctx.strokeStyle = color('--curve');
   ctx.lineWidth = 2.5;
@@ -186,12 +251,13 @@ function changeView(change) {
 // Algebra ---------------------------------------------------------------
 function renderAlgebra(r) {
   const box = $('algResult');
-  if (!r.ok) return box.replaceChildren(el('p', {class: 'error', textContent: r.error}));
+  if (!r.ok) return errorBox(box, r.error);
   box.replaceChildren(
-    el('div', {class: 'line'}, el('b', {textContent: 'Result'}), el('span', {class: 'formula', textContent: '= ' + r.result})),
-    r.conditions.length ? el('p', {class: 'detail', textContent: 'Valid where ' + r.conditions.map((c) => `${c} ≠ 0`).join(', ') + '.'}) : null,
-    r.hasFunctions ? el('p', {class: 'detail', textContent: 'Function terms (roots, logs, trig) are kept as they are.'}) : null,
-    el('ol', {}, ...r.steps.map((s) => el('li', {}, el('span', {textContent: s.title + ': '}), el('code', {textContent: s.source})))),
+    el('div', {class: 'line'}, el('b', {textContent: t('alg.result')}), el('span', {class: 'formula', textContent: '= ' + r.result})),
+    r.conditions.length ? el('p', {class: 'detail', textContent: t('alg.validWhere', {conditions: r.conditions.map((c) => `${c} ≠ 0`).join(', ')})}) : null,
+    r.hasFunctions ? el('p', {class: 'detail', textContent: t('alg.functionsKept')}) : null,
+    el('details', {}, el('summary', {textContent: t('alg.steps')}),
+      el('ol', {}, ...r.steps.map((s) => el('li', {}, el('span', {textContent: s.title + ': '}), el('code', {textContent: s.source}))))),
   );
 }
 
@@ -210,7 +276,7 @@ function renderMatrixInputs() {
         row.map((cell, j) =>
           el('input', {
             value: cell,
-            'aria-label': `${upper} row ${i + 1} column ${j + 1}`,
+            'aria-label': t('mx.cellAria', {name: upper, row: i + 1, col: j + 1}),
             maxLength: 60,
             oninput: (e) => {
               state.update('matrix', (mx) => { mx[name][i][j] = e.target.value; return mx; });
@@ -229,29 +295,31 @@ function matrixTable(rows) {
 }
 function renderMatrixResult(r) {
   const box = $('mxResult');
-  if (!r.ok) return box.replaceChildren(el('p', {class: 'error', textContent: r.error}));
+  if (!r.ok) return errorBox(box, r.error);
+  const note = t('mx.stepsNote');
   box.replaceChildren(
-    el('div', {class: 'line'}, el('b', {textContent: r.title}), r.scalar !== undefined ? el('span', {class: 'formula', textContent: '= ' + r.scalar}) : null),
+    el('div', {class: 'line'}, el('b', {textContent: t(r.title)}), r.scalar !== undefined ? el('span', {class: 'formula', textContent: '= ' + r.scalar}) : null),
     r.matrix ? matrixTable(r.matrix) : null,
-    el('p', {class: 'detail', textContent: r.note}),
-    el('details', {}, el('summary', {textContent: `Steps (${r.steps.length})`}),
+    el('p', {class: 'detail', textContent: t(r.note)}),
+    el('details', {}, el('summary', {textContent: t('mx.steps', {count: r.steps.length})}),
+      note ? el('p', {class: 'detail', textContent: note}) : null,
       el('ol', {}, ...r.steps.map((s) => el('li', {}, el('div', {textContent: s.title}), s.detail ? el('p', {class: 'detail', textContent: s.detail}) : null, s.matrix ? matrixTable(s.matrix) : null)))),
   );
 }
 
 // Trig ------------------------------------------------------------------
 function renderTrigFields() {
-  const t = state.project.workspaces.trig;
-  const config = TRIANGLE_CASES[t.caseId];
-  const unit = t.angleUnit === 'rad' ? 'rad' : '°';
+  const tr = state.project.workspaces.trig;
+  const config = TRIANGLE_CASES[tr.caseId];
+  const unit = tr.angleUnit === 'rad' ? 'rad' : '°';
   $('trFields').replaceChildren(
     ...(config?.fields ?? []).map((k) =>
-      el('label', {textContent: k === k.toUpperCase() ? `Angle ${k} (${unit})` : `Side ${k}`},
+      el('label', {textContent: k === k.toUpperCase() ? t('tr.angleField', {name: k, unit}) : t('tr.sideField', {name: k})},
         el('input', {
-          value: t.raw[k] ?? '',
+          value: tr.raw[k] ?? '',
           maxLength: 120,
-          placeholder: k === k.toUpperCase() && unit === 'rad' ? 'e.g. π/6' : '',
-          oninput: (e) => { state.update('trig', (tr) => ({...tr, raw: {...tr.raw, [k]: e.target.value}})); scheduleSave(); },
+          placeholder: k === k.toUpperCase() && unit === 'rad' ? t('tr.radPlaceholder') : '',
+          oninput: (e) => { state.update('trig', (s) => ({...s, raw: {...s.raw, [k]: e.target.value}})); scheduleSave(); },
         }),
       ),
     ),
@@ -259,20 +327,49 @@ function renderTrigFields() {
 }
 function renderTrigResult(r) {
   const box = $('trResult');
-  if (!r.ok) return box.replaceChildren(el('p', {class: 'error', textContent: r.error}));
+  if (!r.ok) return errorBox(box, r.error);
   const unit = r.angleUnit === 'rad' ? ' rad' : '°';
   box.replaceChildren(
-    r.solutions.length > 1 ? el('p', {class: 'detail', textContent: `${r.solutions.length} triangles fit these values (ambiguous SSA case).`}) : null,
+    r.solutions.length > 1 ? el('p', {class: 'detail', textContent: t('tr.ambiguous', {count: r.solutions.length})}) : null,
     ...r.solutions.map((s, i) =>
       el('div', {},
-        r.solutions.length > 1 ? el('b', {textContent: `Solution ${i + 1}`}) : null,
+        r.solutions.length > 1 ? el('b', {textContent: t('tr.solution', {n: i + 1})}) : null,
         el('div', {class: 'line formula', textContent: `a ≈ ${s.sides.a}   b ≈ ${s.sides.b}   c ≈ ${s.sides.c}`}),
         el('div', {class: 'line formula', textContent: `A ≈ ${s.angles.A}${unit}   B ≈ ${s.angles.B}${unit}   C ≈ ${s.angles.C}${unit}`}),
-        el('details', {}, el('summary', {textContent: 'Steps'}),
+        el('details', {}, el('summary', {textContent: t('tr.steps')}),
+          t('mx.stepsNote') ? el('p', {class: 'detail', textContent: t('mx.stepsNote')}) : null,
           el('ol', {}, ...s.steps.map((st) => el('li', {}, el('div', {textContent: st.title}), el('code', {textContent: st.latex}), st.note ? el('p', {class: 'detail', textContent: st.note}) : null)))),
       ),
     ),
   );
+}
+
+// ---------------------------------------------------------------- language
+function fillSelect(select, entries) {
+  const current = select.value;
+  select.replaceChildren(...entries.map(([value, label]) => el('option', {value, textContent: label})));
+  if (current) select.value = current;
+}
+
+/** Write every visible text in the current language. */
+function applyLanguage() {
+  document.documentElement.lang = translator.language;
+  for (const node of document.querySelectorAll('[data-i18n]')) node.textContent = t(node.dataset.i18n);
+  for (const node of document.querySelectorAll('[data-i18n-placeholder]')) node.placeholder = t(node.dataset.i18nPlaceholder);
+  for (const node of document.querySelectorAll('[data-i18n-aria]')) node.setAttribute('aria-label', t(node.dataset.i18nAria));
+  fillSelect($('mxOperation'), MATRIX_OPERATIONS.map((op) => [op, t('mx.op.' + op)]));
+  fillSelect($('trCase'), Object.keys(TRIANGLE_CASES).map((id) => [id, t('tr.case.' + id)]));
+  $('themeToggle').textContent = t(document.documentElement.dataset.theme === 'night' ? 'bar.theme.night' : 'bar.theme.day');
+  if (info) $('footer').textContent = t('footer', {app: info.appVersion, engine: info.engineVersion, dir: info.projectsDir});
+  if (lastStatus) status(lastStatus.message, lastStatus.isError);
+  if (!state) return;
+  renderProjectList(state.project.id);
+  renderMatrixInputs();
+  renderTrigFields();
+  showEngineNotice();
+  rerenderResults();
+  checkInputs();
+  drawGraph();
 }
 
 // ---------------------------------------------------------------- wiring
@@ -294,13 +391,13 @@ function wire() {
     });
   }
   // Functions
-  bindInput('fnExpression', 'functions', (w, v) => ({...w, expression: v}), drawGraph);
+  bindInput('fnExpression', 'functions', (w, v) => ({...w, expression: v}), () => { drawGraph(); scheduleCheck(); });
   $('fnAngle').addEventListener('change', (e) => { state.update('functions', (w) => ({...w, angle: e.target.value})); scheduleSave(); drawGraph(); });
   $('fnOperation').addEventListener('change', (e) => { state.update('functions', (w) => ({...w, operation: e.target.value})); scheduleSave(); updateOperationFields(); });
   for (const [id, key] of [['fnX', 'x'], ['fnA', 'a'], ['fnB', 'b'], ['fnPoint', 'point']]) bindInput(id, 'functions', (w, v) => ({...w, inputs: {...w.inputs, [key]: v}}));
   $('fnDirection').addEventListener('change', (e) => { state.update('functions', (w) => ({...w, inputs: {...w.inputs, direction: e.target.value}})); scheduleSave(); });
-  $('fnCalculate').addEventListener('click', () => renderLines($('fnResult'), runFunctions(state.project.workspaces.functions)));
-  $('fnExpression').addEventListener('keydown', (e) => e.key === 'Enter' && $('fnCalculate').click());
+  $('fnCalculate').addEventListener('click', () => calculate('functions'));
+  $('fnExpression').addEventListener('keydown', (e) => e.key === 'Enter' && calculate('functions'));
   $('zoomIn').addEventListener('click', () => changeView((v) => ({...v, span: Math.max(1e-6, v.span / 1.5)})));
   $('zoomOut').addEventListener('click', () => changeView((v) => ({...v, span: Math.min(1e6, v.span * 1.5)})));
   $('resetView').addEventListener('click', () => changeView(() => ({cx: 0, cy: 0, span: 10})));
@@ -315,11 +412,10 @@ function wire() {
   $('graph').addEventListener('wheel', (e) => { e.preventDefault(); changeView((v) => ({...v, span: Math.min(1e6, Math.max(1e-6, v.span * (e.deltaY > 0 ? 1.15 : 1 / 1.15)))})); }, {passive: false});
   new ResizeObserver(() => drawGraph()).observe($('graph'));
   // Algebra
-  bindInput('algExpression', 'algebra', (w, v) => ({...w, expression: v}));
-  $('algSimplify').addEventListener('click', () => renderAlgebra(runAlgebra(state.project.workspaces.algebra)));
-  $('algExpression').addEventListener('keydown', (e) => e.key === 'Enter' && $('algSimplify').click());
+  bindInput('algExpression', 'algebra', (w, v) => ({...w, expression: v}), scheduleCheck);
+  $('algSimplify').addEventListener('click', () => calculate('algebra'));
+  $('algExpression').addEventListener('keydown', (e) => e.key === 'Enter' && calculate('algebra'));
   // Matrix
-  $('mxOperation').replaceChildren(...Object.entries(MATRIX_OPERATIONS).map(([v, label]) => el('option', {value: v, textContent: label})));
   $('mxOperation').addEventListener('change', (e) => { state.update('matrix', (m) => ({...m, operation: e.target.value})); scheduleSave(); renderMatrixInputs(); });
   for (const name of ['a', 'b']) {
     const upper = name.toUpperCase();
@@ -331,94 +427,119 @@ function wire() {
       });
     }
   }
-  $('mxCalculate').addEventListener('click', () => renderMatrixResult(runMatrix(state.project.workspaces.matrix)));
+  $('mxCalculate').addEventListener('click', () => calculate('matrix'));
   // Trig
-  $('trCase').replaceChildren(...Object.entries(TRIANGLE_CASES).map(([v, c]) => el('option', {value: v, textContent: c.label})));
   $('trCase').addEventListener('change', (e) => {
     const config = TRIANGLE_CASES[e.target.value];
-    state.update('trig', (t) => ({...t, caseId: e.target.value, raw: Object.fromEntries(config.fields.map((k) => [k, String(config.defaults[k])]))}));
+    state.update('trig', (s) => ({...s, caseId: e.target.value, raw: Object.fromEntries(config.fields.map((k) => [k, String(config.defaults[k])]))}));
     scheduleSave();
     renderTrigFields();
   });
-  $('trUnit').addEventListener('change', (e) => { state.update('trig', (t) => ({...t, angleUnit: e.target.value})); scheduleSave(); renderTrigFields(); });
-  $('trSolve').addEventListener('click', () => renderTrigResult(runTrig(state.project.workspaces.trig)));
+  $('trUnit').addEventListener('change', (e) => { state.update('trig', (s) => ({...s, angleUnit: e.target.value})); scheduleSave(); renderTrigFields(); });
+  $('trSolve').addEventListener('click', () => calculate('trig'));
   // Notes
   $('notes').addEventListener('input', (e) => { state.set('notes', e.target.value); scheduleSave(); });
   // Project bar
-  $('projectSelect').addEventListener('change', (e) => openProject(e.target.value).catch((err) => status(err.message, true)));
+  $('projectSelect').addEventListener('change', (e) => openProject(e.target.value));
   $('newProject').addEventListener('click', async () => {
     await flushSave();
-    const p = await api.projects.create(`Project ${new Date().toLocaleDateString()}`);
+    const p = await api.projects.create(t('project.new', {date: new Date().toLocaleDateString(translator.language)}));
     await refreshProjectList(p.id);
     await openProject(p.id);
   });
   $('saveProject').addEventListener('click', () => saveNow());
   $('exportProject').addEventListener('click', async () => {
     await flushSave();
-    const r = await api.projects.exportFile(state.project.id).catch((e) => ({error: e.message}));
-    status(r.error ? 'Export failed: ' + r.error : r.cancelled ? 'Export cancelled' : 'Exported a backup copy', !!r.error);
+    const r = await api.projects.exportFile(state.project.id).catch((e) => ({error: apiError(e)}));
+    if (r.error) status(msg('status.exportFailed', {error: r.error}), true);
+    else status(msg(r.cancelled ? 'status.exportCancelled' : 'status.exported'));
   });
   $('importProject').addEventListener('click', async () => {
-    const r = await api.projects.importFile().catch((e) => ({error: e.message}));
-    if (r.error) return status('Import refused: ' + r.error, true);
+    const r = await api.projects.importFile().catch((e) => ({error: apiError(e)}));
+    if (r.error) return status(msg('status.importRefused', {error: r.error}), true);
     if (r.cancelled) return;
     await refreshProjectList(r.project.id);
     await openProject(r.project.id);
-    status('Imported as a new project');
+    status(msg('status.imported'));
   });
   $('deleteProject').addEventListener('click', async () => {
     await flushSave();
-    const r = await api.projects.remove(state.project.id).catch((e) => ({error: e.message}));
+    const r = await api.projects.remove(state.project.id).catch((e) => ({error: apiError(e)}));
     if (r.cancelled) return;
     if (r.error) return status(r.error, true);
     const items = await refreshProjectList();
-    if (items.length) await openProject(items[0].id);
-    else { const p = await api.projects.create('My first project'); await refreshProjectList(p.id); await openProject(p.id); }
-    status('Moved to trash');
+    const next = items.find((p) => !p.error);
+    if (next) await openProject(next.id);
+    else { const p = await api.projects.create(t('project.first')); await refreshProjectList(p.id); await openProject(p.id); }
+    status(msg('status.trashed'));
   });
   document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveNow(); }
   });
   window.addEventListener('beforeunload', () => saveNow());
-  // Theme (a viewer preference, not project data)
-  const applyTheme = (t) => {
-    document.documentElement.dataset.theme = t;
-    $('themeToggle').textContent = t === 'night' ? 'Night' : 'Day';
-    $('themeToggle').setAttribute('aria-pressed', String(t === 'night'));
-    drawGraph();
-  };
-  let theme = 'night';
-  try { theme = localStorage.getItem('calculus-lab.theme') === 'day' ? 'day' : 'night'; } catch { /* storage unavailable */ }
-  applyTheme(theme);
+  // Language and theme
+  $('languageToggle').addEventListener('click', () => {
+    const next = LANGUAGES.find((l) => l !== translator.language);
+    translator = createTranslator(next);
+    prefs.set('language', next);
+    applyLanguage();
+  });
   $('themeToggle').addEventListener('click', () => {
-    theme = theme === 'night' ? 'day' : 'night';
-    try { localStorage.setItem('calculus-lab.theme', theme); } catch { /* ignore */ }
-    applyTheme(theme);
+    const next = document.documentElement.dataset.theme === 'night' ? 'day' : 'night';
+    prefs.set('theme', next);
+    applyTheme(next);
   });
 }
 
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  $('themeToggle').textContent = t(theme === 'night' ? 'bar.theme.night' : 'bar.theme.day');
+  $('themeToggle').setAttribute('aria-pressed', String(theme === 'night'));
+  drawGraph();
+}
+
 // ---------------------------------------------------------------- start
+/**
+ * Fix 5: open the newest readable project. If none can be opened (all files
+ * damaged and without a usable .bak), start a new project instead of stopping.
+ * Damaged files are left untouched in the projects folder.
+ */
+async function openFirstProject() {
+  let items = await refreshProjectList();
+  if (!items.length) {
+    await api.projects.create(t('project.first'));
+    items = await refreshProjectList();
+  }
+  for (const item of items) {
+    try {
+      return {...(await api.projects.load(item.id)), fresh: false};
+    } catch {
+      /* try the next one */
+    }
+  }
+  const created = await api.projects.create(t('project.first'));
+  await refreshProjectList(created.id);
+  return {project: created, recovered: false, fresh: true};
+}
+
 async function start() {
+  applyTheme(prefs.get('theme', 'night') === 'day' ? 'day' : 'night');
+  applyLanguage();
   if (!api) {
-    document.body.textContent = 'Calculus Lab must be started through Electron (npm start).';
+    document.body.textContent = t('start.needElectron');
     return;
   }
   info = await api.info();
-  $('footer').textContent = `Calculus Lab ${info.appVersion} · engine ${info.engineVersion} · projects are stored only on this computer: ${info.projectsDir}`;
-  let items = await refreshProjectList();
-  if (!items.length) {
-    await api.projects.create('My first project');
-    items = await refreshProjectList();
-  }
-  const first = items.find((p) => !p.error) ?? items[0];
-  const {project} = await api.projects.load(first.id);
+  const {project, recovered, fresh} = await openFirstProject();
   state = createState(project);
   wire();
-  $('projectSelect').value = project.id;
+  renderProjectList(project.id);
+  applyLanguage();
   fillInputs();
-  status('Saved on this computer');
+  if (fresh) status(msg('status.freshStart'), true);
+  else status(recovered ? msg('status.recovered') : msg('status.saved'), recovered);
 }
 
 start().catch((e) => {
-  document.body.prepend(el('p', {class: 'notice', textContent: 'Calculus Lab could not start: ' + e.message}));
+  document.body.prepend(el('p', {class: 'notice', textContent: t('start.failed', {error: apiError(e)})}));
 });

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="night">
+<html lang="id" data-theme="night">
 <head>
 <meta charset="utf-8">
 <!-- Strict CSP (SAFE-03): only our own bundled files; no inline scripts, no eval, no network. -->
@@ -8,75 +8,81 @@
 <title>Calculus Lab</title>
 <link rel="stylesheet" href="styles.css">
 </head>
+<!-- Visible texts carry data-i18n keys (see src/app/i18n/messages.js);
+     the script fills them in the chosen language. -->
 <body>
 <header class="bar">
   <strong class="brand">∫ Calculus Lab</strong>
-  <label class="project">Project
-    <select id="projectSelect" aria-label="Open project"></select>
+  <label class="project"><span data-i18n="bar.project"></span>
+    <select id="projectSelect" data-i18n-aria="bar.project"></select>
   </label>
-  <button id="newProject" type="button">New</button>
-  <button id="saveProject" type="button" title="Ctrl+S">Save</button>
-  <button id="exportProject" type="button">Export</button>
-  <button id="importProject" type="button">Import</button>
-  <button id="deleteProject" type="button">Delete</button>
+  <button id="newProject" type="button" data-i18n="bar.new"></button>
+  <button id="saveProject" type="button" data-i18n="bar.save" title="Ctrl+S"></button>
+  <button id="exportProject" type="button" data-i18n="bar.export"></button>
+  <button id="importProject" type="button" data-i18n="bar.import"></button>
+  <button id="deleteProject" type="button" data-i18n="bar.delete"></button>
   <span id="saveStatus" class="status" role="status" aria-live="polite"></span>
-  <button id="themeToggle" type="button" aria-pressed="true">Night</button>
+  <button id="languageToggle" type="button" data-i18n="bar.language" data-i18n-aria="bar.languageAria"></button>
+  <button id="themeToggle" type="button" aria-pressed="true"></button>
 </header>
 <p id="engineNotice" class="notice" hidden></p>
 
-<nav class="tabs" role="tablist" aria-label="Workspaces">
-  <button role="tab" data-workspace="functions">Functions &amp; Graphs</button>
-  <button role="tab" data-workspace="algebra">Algebra</button>
-  <button role="tab" data-workspace="matrix">Matrices</button>
-  <button role="tab" data-workspace="trig">Triangles</button>
+<nav class="tabs" role="tablist" data-i18n-aria="tabs.aria">
+  <button role="tab" data-workspace="functions" data-i18n="tab.functions"></button>
+  <button role="tab" data-workspace="algebra" data-i18n="tab.algebra"></button>
+  <button role="tab" data-workspace="matrix" data-i18n="tab.matrix"></button>
+  <button role="tab" data-workspace="trig" data-i18n="tab.trig"></button>
 </nav>
 
 <main>
   <section id="ws-functions" class="workspace" hidden>
     <div class="panel input">
-      <label>f(x) =<input id="fnExpression" autocomplete="off" spellcheck="false" maxlength="400"></label>
+      <label>f(x) =<input id="fnExpression" autocomplete="off" spellcheck="false" maxlength="400" aria-describedby="fnInputError"></label>
+      <p id="fnInputError" class="input-error" aria-live="polite"></p>
       <div class="row">
-        <label>Angle<select id="fnAngle"><option value="rad">Radians</option><option value="deg">Degrees</option></select></label>
-        <label>Operation<select id="fnOperation">
-          <option value="evaluate">Evaluate f(x)</option>
-          <option value="derivative">Derivative</option>
-          <option value="antiderivative">Antiderivative</option>
-          <option value="integral">Definite integral</option>
-          <option value="limit">Limit</option>
+        <label><span data-i18n="fn.angle"></span><select id="fnAngle"><option value="rad" data-i18n="fn.rad"></option><option value="deg" data-i18n="fn.deg"></option></select></label>
+        <label><span data-i18n="fn.operation"></span><select id="fnOperation">
+          <option value="evaluate" data-i18n="fn.op.evaluate"></option>
+          <option value="derivative" data-i18n="fn.op.derivative"></option>
+          <option value="antiderivative" data-i18n="fn.op.antiderivative"></option>
+          <option value="integral" data-i18n="fn.op.integral"></option>
+          <option value="limit" data-i18n="fn.op.limit"></option>
         </select></label>
       </div>
       <div class="row" data-for="evaluate derivative"><label>x =<input id="fnX" inputmode="decimal"></label></div>
-      <div class="row" data-for="integral"><label>from a =<input id="fnA" inputmode="decimal"></label><label>to b =<input id="fnB" inputmode="decimal"></label></div>
+      <div class="row" data-for="integral"><label><span data-i18n="fn.from"></span><input id="fnA" inputmode="decimal"></label><label><span data-i18n="fn.to"></span><input id="fnB" inputmode="decimal"></label></div>
       <div class="row" data-for="limit">
-        <label>x →<input id="fnPoint" placeholder="2, ∞ or −∞"></label>
-        <label>Side<select id="fnDirection"><option value="both">Both</option><option value="left">Left (⁻)</option><option value="right">Right (⁺)</option></select></label>
+        <label>x →<input id="fnPoint" data-i18n-placeholder="fn.pointPlaceholder"></label>
+        <label><span data-i18n="fn.side"></span><select id="fnDirection"><option value="both" data-i18n="fn.both"></option><option value="left" data-i18n="fn.left"></option><option value="right" data-i18n="fn.right"></option></select></label>
       </div>
-      <button id="fnCalculate" class="primary" type="button">Calculate</button>
+      <button id="fnCalculate" class="primary" type="button" data-i18n="fn.calculate"></button>
       <div id="fnResult" class="result" aria-live="polite"></div>
-      <p class="hint">Use x, + − * / ^, sqrt, root(x,n), sin, cos, tan, ln, log(x,b), exp, abs, pi, e.</p>
+      <p class="hint" data-i18n="fn.hint"></p>
     </div>
     <div class="panel graph">
-      <canvas id="graph" aria-label="Graph of f(x)"></canvas>
-      <div class="row"><button id="zoomIn" type="button">+</button><button id="zoomOut" type="button">−</button><button id="resetView" type="button">Reset view</button></div>
+      <p id="graphMessage" class="graph-message" aria-live="polite" hidden></p>
+      <canvas id="graph" data-i18n-aria="graph.aria"></canvas>
+      <div class="row"><button id="zoomIn" type="button" data-i18n-aria="graph.zoomIn">+</button><button id="zoomOut" type="button" data-i18n-aria="graph.zoomOut">−</button><button id="resetView" type="button" data-i18n="graph.reset"></button></div>
     </div>
   </section>
 
   <section id="ws-algebra" class="workspace" hidden>
     <div class="panel input">
-      <label>Expression<input id="algExpression" autocomplete="off" spellcheck="false" maxlength="600"></label>
-      <button id="algSimplify" class="primary" type="button">Simplify</button>
+      <label><span data-i18n="alg.expression"></span><input id="algExpression" autocomplete="off" spellcheck="false" maxlength="600" aria-describedby="algInputError"></label>
+      <p id="algInputError" class="input-error" aria-live="polite"></p>
+      <button id="algSimplify" class="primary" type="button" data-i18n="alg.simplify"></button>
       <div id="algResult" class="result" aria-live="polite"></div>
     </div>
   </section>
 
   <section id="ws-matrix" class="workspace" hidden>
     <div class="panel input">
-      <label>Operation<select id="mxOperation"></select></label>
+      <label><span data-i18n="mx.operation"></span><select id="mxOperation"></select></label>
       <div class="matrices">
-        <fieldset><legend>A</legend><div class="row"><label>rows<input id="mxARows" type="number" min="1" max="8"></label><label>cols<input id="mxACols" type="number" min="1" max="8"></label></div><div id="mxA" class="grid"></div></fieldset>
-        <fieldset id="mxBField"><legend>B</legend><div class="row"><label>rows<input id="mxBRows" type="number" min="1" max="8"></label><label>cols<input id="mxBCols" type="number" min="1" max="8"></label></div><div id="mxB" class="grid"></div></fieldset>
+        <fieldset><legend>A</legend><div class="row"><label><span data-i18n="mx.rows"></span><input id="mxARows" type="number" min="1" max="8"></label><label><span data-i18n="mx.cols"></span><input id="mxACols" type="number" min="1" max="8"></label></div><div id="mxA" class="grid"></div></fieldset>
+        <fieldset id="mxBField"><legend>B</legend><div class="row"><label><span data-i18n="mx.rows"></span><input id="mxBRows" type="number" min="1" max="8"></label><label><span data-i18n="mx.cols"></span><input id="mxBCols" type="number" min="1" max="8"></label></div><div id="mxB" class="grid"></div></fieldset>
       </div>
-      <button id="mxCalculate" class="primary" type="button">Calculate</button>
+      <button id="mxCalculate" class="primary" type="button" data-i18n="mx.calculate"></button>
       <div id="mxResult" class="result" aria-live="polite"></div>
     </div>
   </section>
@@ -84,17 +90,17 @@
   <section id="ws-trig" class="workspace" hidden>
     <div class="panel input">
       <div class="row">
-        <label>Known values<select id="trCase"></select></label>
-        <label>Angles in<select id="trUnit"><option value="deg">Degrees</option><option value="rad">Radians</option></select></label>
+        <label><span data-i18n="tr.known"></span><select id="trCase"></select></label>
+        <label><span data-i18n="tr.unit"></span><select id="trUnit"><option value="deg" data-i18n="fn.deg"></option><option value="rad" data-i18n="fn.rad"></option></select></label>
       </div>
       <div id="trFields" class="row"></div>
-      <button id="trSolve" class="primary" type="button">Solve</button>
+      <button id="trSolve" class="primary" type="button" data-i18n="tr.solve"></button>
       <div id="trResult" class="result" aria-live="polite"></div>
     </div>
   </section>
 
   <section class="panel notes">
-    <label>Project notes<textarea id="notes" maxlength="20000" rows="3"></textarea></label>
+    <label><span data-i18n="notes.label"></span><textarea id="notes" maxlength="20000" rows="3"></textarea></label>
   </section>
 </main>
 <footer id="footer" class="footer"></footer>

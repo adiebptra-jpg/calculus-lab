@@ -26,7 +26,7 @@ Panah hanya boleh mengarah ke bawah. `core` tidak tahu ada `app`, `app` tidak ta
 |---|---|---|---|
 | `src/core/` | Semua matematika: rumus, kalkulus, aljabar, matriks, segitiga, vektor | mathjs, nerdamer, file lain di `core` | DOM, Electron, file, jaringan |
 | `src/storage/` | Skema & validasi format proyek | `core/version.js` | DOM, Electron, file |
-| `src/app/` | Mengubah state proyek menjadi hasil siap tampil; grafik → polyline | `core`, `storage` | DOM, Electron |
+| `src/app/` | Mengubah state proyek menjadi hasil siap tampil; grafik → polyline; teks dua bahasa (`app/i18n`) | `core`, `storage` | DOM, Electron |
 | `src/ui/` | Tampilan: membaca input, menggambar hasil | `app`, `storage`, `window.calculusLab` | `innerHTML`, akses file langsung |
 | `electron/` | Jendela, menu, dialog, baca/tulis file | Node, Electron, `storage`, `core/version.js` | menghitung matematika |
 | `src/friday/` | Dicadangkan, belum aktif | — | — |
@@ -55,3 +55,13 @@ Panah hanya boleh mengarah ke bawah. `core` tidak tahu ada `app`, `app` tidak ta
 3. Buat pengendali di `src/app/workspaces/`, yang mengembalikan `{ok, …}` atau `{ok:false, error}`.
 4. Kalau fitur itu perlu disimpan: tambahkan field di `src/storage/schema.js` (`defaultWorkspaces` + validasi), naikkan `FORMAT_VERSION`, dan tulis migrasinya di `parseProject`.
 5. Terakhir, baru UI-nya.
+
+## Dua bahasa (Indonesia & Inggris)
+- Semua teks yang dibaca pengguna ada di `src/app/i18n/messages.js`, dengan kunci yang sama untuk `id` (bawaan) dan `en`.
+- **Engine tetap berbahasa Inggris.** Pesan dari `core` (misalnya `Unknown function: sinn`) dikenali oleh `src/app/i18n/core-messages.js` lalu diterjemahkan. Pesan error mathjs juga dikenali, seperti "Unexpected end of expression (char 5)". Dengan begitu tes dan hasil engine tidak bergantung pada bahasa tampilan.
+- Pengendali di `src/app` tidak pernah mengembalikan kalimat jadi. Yang dikembalikan adalah pesan berbentuk `{key, params}` atau `{core: teksAsli}`, dan UI menerjemahkannya dengan `t(...)`. Karena itu ganti bahasa tidak perlu menghitung ulang.
+- Pesan yang tidak dikenali tetap ditampilkan apa adanya, tidak pernah disembunyikan.
+- `tests/app/i18n.test.mjs` gagal kalau ada kunci yang hanya ada di satu bahasa, kunci yang dipakai tapi tidak didefinisikan, atau pesan engine baru yang belum diterjemahkan.
+- Langkah penyelesaian (matriks, segitiga) masih berbahasa Inggris dan diberi catatan.
+
+**Menambah pesan baru:** tambahkan kuncinya di `id` dan `en`. Kalau pesannya datang dari `core`, tambahkan juga aturannya di `core-messages.js`.
