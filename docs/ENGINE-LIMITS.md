@@ -1,4 +1,4 @@
-# Batas kemampuan engine (versi 1.0.0)
+# Batas kemampuan engine (versi 1.1.0)
 
 Engine lebih baik berkata "tidak terselesaikan" daripada memberi jawaban palsu. Setiap hasil diberi label `=` (eksak/analitik) atau `≈` (numerik).
 
