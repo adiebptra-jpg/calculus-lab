@@ -3,7 +3,7 @@
 // docs/PROJECT-FORMAT.md. Arc Lab will import exactly this format (DATA-04).
 
 export const FORMAT = 'calculus-lab.project';
-export const FORMAT_VERSION = 1;
+export const FORMAT_VERSION = 2; // v2: Functions holds up to 6 curves + intersections
 
 export const LIMITS = Object.freeze({
   fileBytes: 2 * 1024 * 1024, // a single project file, import included
@@ -13,6 +13,7 @@ export const LIMITS = Object.freeze({
   field: 120, // short inputs: bounds, points, triangle values
   matrixSize: 8,
   matrixCell: 60,
+  curves: 6,
 });
 
 export const WORKSPACES = ['functions', 'algebra', 'matrix', 'trig'];
@@ -48,11 +49,13 @@ function exactKeys(obj, keys, path) {
 export function defaultWorkspaces() {
   return {
     functions: {
-      expression: 'x^2 - 4',
+      curves: [{expression: 'x^2 - 4', min: '', max: ''}],
+      active: 0,
       operation: 'evaluate',
       angle: 'rad',
       inputs: {x: '1', a: '0', b: '2', point: '2', direction: 'both'},
       view: {cx: 0, cy: 0, span: 10},
+      intersections: {show: false, from: '-5', to: '5'},
     },
     algebra: {expression: '(x^2 - 4)/(x - 2)'},
     matrix: {operation: 'determinant', a: [['1', '2'], ['3', '4']], b: [['1', '0'], ['0', '1']]},
@@ -73,8 +76,19 @@ function validateMatrix(m, path) {
 function validateWorkspaces(w) {
   exactKeys(w, WORKSPACES, 'workspaces');
   const f = w.functions;
-  exactKeys(f, ['expression', 'operation', 'angle', 'inputs', 'view'], 'functions');
-  text(f.expression, LIMITS.expression, 'functions.expression');
+  exactKeys(f, ['curves', 'active', 'operation', 'angle', 'inputs', 'view', 'intersections'], 'functions');
+  if (!Array.isArray(f.curves) || f.curves.length < 1 || f.curves.length > LIMITS.curves) fail('functions.curves', `expected 1–${LIMITS.curves} curves`);
+  f.curves.forEach((c, i) => {
+    exactKeys(c, ['expression', 'min', 'max'], `functions.curves[${i}]`);
+    text(c.expression, LIMITS.expression, `functions.curves[${i}].expression`);
+    text(c.min, LIMITS.field, `functions.curves[${i}].min`);
+    text(c.max, LIMITS.field, `functions.curves[${i}].max`);
+  });
+  if (!Number.isInteger(f.active) || f.active < 0 || f.active >= f.curves.length) fail('functions.active', 'must point to an existing curve');
+  exactKeys(f.intersections, ['show', 'from', 'to'], 'functions.intersections');
+  if (typeof f.intersections.show !== 'boolean') fail('functions.intersections.show', 'expected true or false');
+  text(f.intersections.from, LIMITS.field, 'functions.intersections.from');
+  text(f.intersections.to, LIMITS.field, 'functions.intersections.to');
   oneOf(f.operation, FUNCTION_OPERATIONS, 'functions.operation');
   oneOf(f.angle, ['rad', 'deg'], 'functions.angle');
   exactKeys(f.inputs, ['x', 'a', 'b', 'point', 'direction'], 'functions.inputs');
@@ -164,8 +178,32 @@ export function parseProject(json) {
   } catch {
     throw Error('This file is not valid JSON.');
   }
-  // Future format versions are migrated here, one step at a time.
-  return validateProject(data);
+  return validateProject(migrate(data));
+}
+
+/**
+ * Upgrade older formats one step at a time. Never drops user input.
+ * v1 → v2: the single Functions expression becomes curve f1.
+ */
+export function migrate(data) {
+  if (!isObject(data) || data.format !== FORMAT) return data; // validation reports it
+  let p = data;
+  if (p.formatVersion === 1) {
+    rejectDangerousKeys(p);
+    const f = isObject(p.workspaces) && isObject(p.workspaces.functions) ? p.workspaces.functions : null;
+    if (f && 'expression' in f) {
+      const {expression, ...rest} = f;
+      p = {
+        ...p,
+        formatVersion: 2,
+        workspaces: {
+          ...p.workspaces,
+          functions: {...rest, curves: [{expression, min: '', max: ''}], active: 0, intersections: {show: false, from: '-5', to: '5'}},
+        },
+      };
+    }
+  }
+  return p;
 }
 
 export function serializeProject(project) {

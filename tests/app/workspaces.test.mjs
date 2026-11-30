@@ -1,13 +1,23 @@
 // Controllers used by the UI. Needs the npm dependencies (mathjs, nerdamer).
 import assert from 'node:assert/strict';
-import {runFunctions, validateFunction, plotFunction} from '../../src/app/workspaces/functions.js';
+import {runFunctions, validateFunction, plotFunction, plotCurves, runIntersections, tidy} from '../../src/app/workspaces/functions.js';
 import {runAlgebra, validateAlgebra} from '../../src/app/workspaces/algebra.js';
 import {runMatrix, resizeMatrix} from '../../src/app/workspaces/matrix.js';
 import {runTrig} from '../../src/app/workspaces/trig.js';
 import {defaultWorkspaces} from '../../src/storage/schema.js';
 import {createTranslator} from '../../src/app/i18n/index.js';
 
-const fn = (patch) => ({...defaultWorkspaces().functions, ...patch, inputs: {...defaultWorkspaces().functions.inputs, ...(patch.inputs ?? {})}});
+// Build a Functions state; `expression` fills f1, `curves` gives several.
+const fn = ({expression, curves, ...patch}) => {
+  const base = defaultWorkspaces().functions;
+  return {
+    ...base,
+    ...patch,
+    curves: curves ?? [{expression: expression ?? base.curves[0].expression, min: '', max: ''}],
+    inputs: {...base.inputs, ...(patch.inputs ?? {})},
+    intersections: {...base.intersections, ...(patch.intersections ?? {})},
+  };
+};
 
 // Evaluate gives an exact value when one exists.
 let r = runFunctions(fn({expression: 'x^2 - 4', operation: 'evaluate', inputs: {x: '3'}}));
@@ -79,5 +89,41 @@ assert.equal(plotFunction(fn({expression: 't^2'})).reason.key, 'graph.cannotDraw
 assert.equal(typeof plotFunction(fn({expression: 'x^2'})).f, 'function');
 // Matrix title/note are translatable.
 assert.equal(say(runMatrix({operation: 'inverse', a: [['1', '2'], ['2', '4']], b: [['0']]}).title), 'Tidak ada invers');
+
+// Display fixes from the first test run.
+assert.equal(tidy('e ^ x'), 'e^x');
+r = runFunctions(fn({expression: 'x^3', operation: 'evaluate', inputs: {x: '1'}}));
+assert.equal(r.lines[0].value, '1');
+assert.equal(r.lines[0].details.length, 0); // no redundant "≈ 1"
+r = runFunctions(fn({expression: 'e^x', operation: 'derivative', inputs: {x: '1'}}));
+assert.ok(!/ \^ /.test(r.lines[0].value), r.lines[0].value);
+assert.equal(r.lines[1].value, 'e');
+assert.equal(r.lines[1].details.length, 1); // "≈ 2.718282" adds information
+
+// Several curves: operations use the active one.
+const two = fn({curves: [{expression: 'x^2', min: '', max: ''}, {expression: '2x', min: '', max: ''}], active: 1, operation: 'evaluate', inputs: {x: '3'}});
+r = runFunctions(two);
+assert.equal(r.lines[0].label, 'f2(3)');
+assert.equal(r.lines[0].value, '6');
+// Intersections of x² and 2x: (0, 0) and (2, 4).
+let inter = runIntersections({...two, intersections: {show: true, from: '-5', to: '5'}});
+assert.equal(inter.ok, true);
+assert.deepEqual(inter.points.map((p) => [p.a, p.b, Math.round(p.x * 1e6) / 1e6, Math.round(p.y * 1e6) / 1e6]), [['f1', 'f2', 0, 0], ['f1', 'f2', 2, 4]]);
+// Domains restrict curves: f2 only for x ≥ 1 leaves one intersection.
+inter = runIntersections({...two, curves: [two.curves[0], {expression: '2x', min: '1', max: ''}], intersections: {show: true, from: '-5', to: '5'}});
+assert.equal(inter.points.length, 1);
+// Labels survive empty/invalid curves in between (f1 and f3 compared, f2 skipped).
+inter = runIntersections({...two, curves: [{expression: 'x', min: '', max: ''}, {expression: 'sinn(x)', min: '', max: ''}, {expression: '1', min: '', max: ''}], active: 0, intersections: {show: true, from: '-5', to: '5'}});
+assert.deepEqual(inter.points.map((p) => [p.a, p.b]), [['f1', 'f3']]);
+assert.deepEqual(inter.skipped, ['f2']);
+// Fewer than two valid curves → a clear message.
+assert.equal(say(runIntersections(fn({expression: 'x', intersections: {show: true}})).error), 'Isi paling sedikit dua fungsi yang valid untuk mencari titik potong.');
+// Graph: each curve drawable or explained.
+const plotted = plotCurves({...two, curves: [two.curves[0], {expression: 't^2', min: '', max: ''}], active: 0});
+assert.equal(typeof plotted.curves[0].f, 'function');
+assert.equal(plotted.curves[1].f, null);
+assert.ok(plotted.curves[1].reason);
+// Triangles carry numbers for the drawing.
+assert.equal(runTrig({caseId: 'sss', angleUnit: 'deg', raw: {a: '3', b: '4', c: '5'}}).solutions[0].triangle.C, 90);
 
 console.log('PASS: workspace controllers — exact evaluate/limit/integral, unresolved oscillation, safe errors, algebra, matrices, triangles in both units.');

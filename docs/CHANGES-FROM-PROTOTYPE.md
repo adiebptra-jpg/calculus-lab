@@ -43,6 +43,16 @@ Prototipe dipakai sebagai sumber **logika dasar**. Kode matematika yang sudah te
 | 4 | Pesan error mudah dipahami, dalam dua bahasa (Indonesia bawaan, Inggris), dengan tombol ganti bahasa | `src/app/i18n/` |
 | 5 | Kalau tidak ada proyek yang bisa dibuka, aplikasi membuat proyek baru, bukan berhenti. File rusak tidak disentuh | `ui/main.js` → `openFirstProject()` |
 
+## Masukan uji coba pertama (30 Nov 2026)
+| Masukan | Perubahan |
+|---|---|
+| Teks "null" muncul di hasil | Diperbaiki (`fill()` di `ui/main.js` melewati slot kosong) |
+| "Nilai pendekatan ≈ 1" berulang setelah "= 1" | Hanya ditampilkan bila menambah informasi |
+| Turunan tampil "e ^ x" | Ditampilkan "e^x" (`tidy()`) |
+| Modul banyak fungsi + titik potong dari prototipe hilang | Kembali: hingga 6 fungsi, domain per fungsi, titik potong P1, P2… di grafik, pola garis berbeda per fungsi. Format proyek naik ke v2 dengan migrasi otomatis |
+| Tombol proyek di header mengganggu | Diganti menu melayang ala AssistiveTouch: satu tombol bulat, bisa digeser, menempel ke tepi kiri/kanan, posisi diingat. Isinya: nama proyek (ganti proyek / ganti nama), Simpan, Ekspor, Hapus, File ▸ (Proyek baru, Impor) |
+| Tampilan trigonometri tidak ada | Tab "Trigonometri": segitiga digambar berskala, label sisi dan sudut, tanda siku-siku, slider untuk setiap nilai, pilihan solusi SSA, update langsung saat mengetik |
+
 ## Belum dikerjakan (tahap berikutnya)
 - Panduan untuk pengguna baru (dirancang bersama UI Figma).
 - Terjemahan langkah-langkah penyelesaian matriks dan segitiga.

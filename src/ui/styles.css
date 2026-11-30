@@ -54,3 +54,52 @@ table.matrix td { padding: 4px 10px; text-align: right; border-left: 1px solid v
 .graph { position: relative; }
 .graph-message { margin: 0; color: var(--muted); font-size: .9rem; }
 .graph-message.problem { color: var(--error); }
+/* Header */
+.project-name { color: var(--muted); }
+/* Curves */
+.curves { display: grid; gap: 10px; }
+.curve { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
+.curve.active { border-color: var(--accent); }
+.curve-head { display: flex; gap: 8px; align-items: center; }
+.curve-head input.expr { flex: 1; min-width: 0; }
+.curve-name { min-width: 44px; font-family: "Cascadia Mono", Consolas, monospace; }
+.curve-name[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.curve-domain { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: .85rem; }
+.curve-domain input { width: 80px; }
+.swatch { display: inline-block; width: 36px; height: 0; border-top: 3px solid var(--curve); vertical-align: middle; }
+.subhead { margin: 4px 0 0; font-size: 1rem; font-weight: 600; }
+.intersections { display: grid; gap: 8px; }
+.check { display: flex !important; gap: 8px; align-items: center; color: var(--text) !important; }
+.legend { list-style: none; margin: 0; padding: 0; display: flex; gap: 16px; flex-wrap: wrap; color: var(--muted); font-size: .9rem; }
+.legend li { display: flex; gap: 6px; align-items: center; }
+/* Trigonometry display */
+.trig-display svg { width: 100%; height: auto; background: var(--bg); border-radius: 6px; }
+.tri-outline { fill: color-mix(in srgb, var(--accent) 12%, transparent); stroke: var(--curve); stroke-width: 2.5; stroke-linejoin: round; }
+.tri-arc { fill: none; stroke: var(--accent); stroke-width: 2; }
+.tri-vertex { fill: var(--text); font: 600 18px system-ui; text-anchor: middle; dominant-baseline: middle; }
+.tri-side { fill: var(--muted); font: 14px "Cascadia Mono", Consolas, monospace; text-anchor: middle; dominant-baseline: middle; }
+.tri-angle { fill: var(--accent); font: 13px "Cascadia Mono", Consolas, monospace; text-anchor: middle; dominant-baseline: middle; }
+.trig-field { display: grid; gap: 4px; }
+.trig-field input[type="range"] { width: 100%; }
+.solution[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+/* Floating file menu (AssistiveTouch style) */
+.fab { position: fixed; z-index: 50; width: 56px; height: 56px; border-radius: 50%; padding: 0;
+  display: grid; place-items: center; font-size: 22px; line-height: 1; touch-action: none; cursor: grab;
+  background: color-mix(in srgb, var(--panel) 85%, transparent); border: 1px solid var(--line);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 35%); opacity: .7; transition: opacity .15s, left .2s ease, top .2s ease; }
+.fab:hover, .fab:focus-visible, .fab[aria-expanded="true"] { opacity: 1; }
+.fab.dragging { cursor: grabbing; transition: none; opacity: 1; }
+.fab-menu { position: fixed; z-index: 51; width: 260px; max-height: calc(100vh - 24px); overflow: auto;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 8px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 40%); display: grid; gap: 4px; }
+.fab-menu[hidden] { display: none; }
+.fab-menu button { text-align: left; border: none; background: transparent; padding: 8px 10px; border-radius: 8px; }
+.fab-menu button:hover, .fab-menu button:focus-visible { background: var(--bg); }
+.fab-menu .menu-name { font-weight: 600; display: flex; justify-content: space-between; gap: 8px; }
+.fab-menu .menu-sub { display: grid; gap: 2px; padding-left: 10px; border-left: 2px solid var(--line); margin-left: 8px; }
+.fab-menu .menu-sub[hidden] { display: none; }
+.fab-menu .menu-sep { height: 1px; background: var(--line); margin: 4px 0; }
+.fab-menu .danger { color: var(--error); }
+.fab-menu .rename { display: flex; gap: 6px; padding: 4px 0; }
+.fab-menu .rename input { flex: 1; min-width: 0; }
+@media (prefers-reduced-motion: reduce) { .fab { transition: opacity .15s; } }

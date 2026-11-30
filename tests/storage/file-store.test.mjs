@@ -44,7 +44,7 @@ assert.equal(imp.project.revision, 0);
 assert.match(imp.project.name, /\(imported\)$/);
 await assert.rejects(store.importText('{"format":"something-else"}', {engineVersion: '1.1.0'}), /Invalid project/);
 await assert.rejects(store.importText('x'.repeat(LIMITS.fileBytes + 1), {engineVersion: '1.1.0'}), /2 MB/);
-const evil = JSON.parse(text); evil.workspaces.functions.expression = 'x'.repeat(LIMITS.expression + 1);
+const evil = JSON.parse(text); evil.workspaces.functions.curves[0].expression = 'x'.repeat(LIMITS.expression + 1);
 await assert.rejects(store.importText(JSON.stringify(evil), {engineVersion: '1.1.0'}), /longer than/);
 await assert.rejects(store.importText(text.replace('"notes"', '"__proto__": {}, "notes"'), {engineVersion: '1.1.0'}), /Invalid project/);
 

@@ -82,6 +82,11 @@ const exact = {
   'No triangle fits these values: the sine rule gives sin B greater than 1.': 'core.trig.sineOver1',
   'No triangle fits these sides and angle.': 'core.trig.noFit',
   'This triangle is too flat to calculate reliably. Choose less extreme values.': 'core.trig.flat',
+  // Domains and intersections
+  'Domain bounds must be finite numbers between −1 billion and 1 billion.': 'core.domain.bounds',
+  'Domain X min must be smaller than X max.': 'core.domain.order',
+  'Enter a finite range with From smaller than To.': 'core.intersect.range',
+  'Use a smaller intersection range (width up to 1,000,000).': 'core.intersect.tooWide',
   // Project files (src/storage, electron/storage)
   'This project was changed elsewhere. Export your version before reloading.': 'storage.changedElsewhere',
   'Project file is larger than 2 MB.': 'storage.tooLarge',
@@ -93,6 +98,8 @@ const exact = {
 // [pattern, key, (match) => params]
 const patterns = [
   [/^Invalid project \(([^)]+)\): (.+)$/, 'storage.invalid', (m) => ({field: m[1], reason: m[2]})],
+  [/^(f\d+ \/ f\d+): the polynomial expressions coincide/, 'core.intersect.coincide', (m) => ({pair: m[1]})],
+  [/^(f\d+ \/ f\d+): equal values span consecutive samples/, 'core.intersect.overlap', (m) => ({pair: m[1]})],
   [/^Unknown function: (.+)$/, 'core.unknownFunction', (m) => ({name: m[1]})],
   [/^Unknown symbol: (.+)$/, 'core.unknownSymbol', (m) => ({name: m[1]})],
   [/^Use an equation such as (.+)$/, 'core.equationExample', (m) => ({example: m[1]})],

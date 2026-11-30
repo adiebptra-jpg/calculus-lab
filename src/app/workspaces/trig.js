@@ -11,6 +11,7 @@ export function runTrig(state) {
       ok: true,
       angleUnit: state.angleUnit,
       solutions: solutions.map((s) => ({
+        triangle: {...s.triangle}, // numbers, for the diagram
         sides: {a: trigNumber(s.triangle.a), b: trigNumber(s.triangle.b), c: trigNumber(s.triangle.c)},
         angles: {A: trigNumber(s.triangle.A), B: trigNumber(s.triangle.B), C: trigNumber(s.triangle.C)},
         steps: s.steps.map((step) => ({title: step.title, latex: step.latex, note: step.note})),

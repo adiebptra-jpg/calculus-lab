@@ -13,18 +13,13 @@
 <body>
 <header class="bar">
   <strong class="brand">∫ Calculus Lab</strong>
-  <label class="project"><span data-i18n="bar.project"></span>
-    <select id="projectSelect" data-i18n-aria="bar.project"></select>
-  </label>
-  <button id="newProject" type="button" data-i18n="bar.new"></button>
-  <button id="saveProject" type="button" data-i18n="bar.save" title="Ctrl+S"></button>
-  <button id="exportProject" type="button" data-i18n="bar.export"></button>
-  <button id="importProject" type="button" data-i18n="bar.import"></button>
-  <button id="deleteProject" type="button" data-i18n="bar.delete"></button>
+  <span id="projectName" class="project-name"></span>
   <span id="saveStatus" class="status" role="status" aria-live="polite"></span>
   <button id="languageToggle" type="button" data-i18n="bar.language" data-i18n-aria="bar.languageAria"></button>
   <button id="themeToggle" type="button" aria-pressed="true"></button>
 </header>
+<!-- Floating project menu (AssistiveTouch style), built by src/ui/file-menu.js -->
+<div id="fileMenu"></div>
 <p id="engineNotice" class="notice" hidden></p>
 
 <nav class="tabs" role="tablist" data-i18n-aria="tabs.aria">
@@ -37,8 +32,9 @@
 <main>
   <section id="ws-functions" class="workspace" hidden>
     <div class="panel input">
-      <label>f(x) =<input id="fnExpression" autocomplete="off" spellcheck="false" maxlength="400" aria-describedby="fnInputError"></label>
-      <p id="fnInputError" class="input-error" aria-live="polite"></p>
+      <div id="fnCurves" class="curves"></div>
+      <div class="row"><button id="fnAddCurve" type="button" data-i18n="fn.curves.add"></button><span class="hint" data-i18n="fn.curves.limit"></span></div>
+      <h3 id="fnOperationFor" class="subhead"></h3>
       <div class="row">
         <label><span data-i18n="fn.angle"></span><select id="fnAngle"><option value="rad" data-i18n="fn.rad"></option><option value="deg" data-i18n="fn.deg"></option></select></label>
         <label><span data-i18n="fn.operation"></span><select id="fnOperation">
@@ -58,10 +54,16 @@
       <button id="fnCalculate" class="primary" type="button" data-i18n="fn.calculate"></button>
       <div id="fnResult" class="result" aria-live="polite"></div>
       <p class="hint" data-i18n="fn.hint"></p>
+      <fieldset class="intersections">
+        <label class="check"><input id="fnIntersectShow" type="checkbox"><span data-i18n="fn.intersect.show"></span></label>
+        <div class="row" id="fnIntersectRange"><label><span data-i18n="fn.intersect.from"></span><input id="fnIntersectFrom" inputmode="decimal"></label><label><span data-i18n="fn.intersect.to"></span><input id="fnIntersectTo" inputmode="decimal"></label></div>
+        <div id="fnIntersections" class="result" aria-live="polite"></div>
+      </fieldset>
     </div>
     <div class="panel graph">
       <p id="graphMessage" class="graph-message" aria-live="polite" hidden></p>
       <canvas id="graph" data-i18n-aria="graph.aria"></canvas>
+      <ul id="graphLegend" class="legend" data-i18n-aria="graph.legend"></ul>
       <div class="row"><button id="zoomIn" type="button" data-i18n-aria="graph.zoomIn">+</button><button id="zoomOut" type="button" data-i18n-aria="graph.zoomOut">−</button><button id="resetView" type="button" data-i18n="graph.reset"></button></div>
     </div>
   </section>
@@ -94,8 +96,15 @@
         <label><span data-i18n="tr.unit"></span><select id="trUnit"><option value="deg" data-i18n="fn.deg"></option><option value="rad" data-i18n="fn.rad"></option></select></label>
       </div>
       <div id="trFields" class="row"></div>
+      <p class="hint" data-i18n="tr.liveHint"></p>
       <button id="trSolve" class="primary" type="button" data-i18n="tr.solve"></button>
       <div id="trResult" class="result" aria-live="polite"></div>
+    </div>
+    <div class="panel trig-display">
+      <h3 class="subhead" data-i18n="tr.display"></h3>
+      <div id="trSolutions" class="row" role="group" data-i18n-aria="tr.solutionsAria"></div>
+      <svg id="trDiagram" viewBox="0 0 640 400" role="img" data-i18n-aria="tr.diagramAria"></svg>
+      <p id="trDiagramMessage" class="graph-message" hidden></p>
     </div>
   </section>
 

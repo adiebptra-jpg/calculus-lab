@@ -39,6 +39,7 @@ const reachable = [
   'src/core/calculus/limit-infinity.js', 'src/core/calculus/limit.js', 'src/core/algebra/simplify.js',
   'src/core/algebra/limit.js', 'src/core/matrix/matrix.js', 'src/core/trig/triangle.js',
   'src/core/symbols/algebra-symbols.js', 'src/storage/schema.js', 'electron/storage/file-store.js',
+  'src/core/analysis/domain.js', 'src/core/analysis/intersections.js',
 ];
 // Caught inside the engine and never shown to the user.
 // Step-by-step explanations stay in English for now (shown with a note).
@@ -69,6 +70,8 @@ for (const text of [
   'Rank(A) = 1, the number of pivot rows. Entries below each pivot are zero.',
   'Multiplied from left to right in the displayed order. Each stage uses a row of the previous product dotted with a column of the next matrix. The final result is 2 × 2.',
   'Invalid project (name): must not be empty',
+  'f1 / f3: the polynomial expressions coincide on their shared domain within this range; intersections are not isolated.',
+  'f2 / f4: equal values span consecutive samples. The curves may overlap on intervals; those samples are not listed as isolated intersections.',
   // mathjs parser
   'Unexpected end of expression (char 5)',
   'Parenthesis ) expected (char 7)',

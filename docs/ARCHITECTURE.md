@@ -26,8 +26,8 @@ Panah hanya boleh mengarah ke bawah. `core` tidak tahu ada `app`, `app` tidak ta
 |---|---|---|---|
 | `src/core/` | Semua matematika: rumus, kalkulus, aljabar, matriks, segitiga, vektor | mathjs, nerdamer, file lain di `core` | DOM, Electron, file, jaringan |
 | `src/storage/` | Skema & validasi format proyek | `core/version.js` | DOM, Electron, file |
-| `src/app/` | Mengubah state proyek menjadi hasil siap tampil; grafik → polyline; teks dua bahasa (`app/i18n`) | `core`, `storage` | DOM, Electron |
-| `src/ui/` | Tampilan: membaca input, menggambar hasil | `app`, `storage`, `window.calculusLab` | `innerHTML`, akses file langsung |
+| `src/app/` | Mengubah state proyek menjadi hasil siap tampil; grafik → polyline; geometri segitiga (`triangle-diagram.js`); posisi menu melayang (`floating.js`); teks dua bahasa (`app/i18n`) | `core`, `storage` | DOM, Electron |
+| `src/ui/` | Tampilan: membaca input, menggambar hasil; `file-menu.js` = menu melayang | `app`, `storage`, `window.calculusLab` | `innerHTML`, akses file langsung |
 | `electron/` | Jendela, menu, dialog, baca/tulis file | Node, Electron, `storage`, `core/version.js` | menghitung matematika |
 | `src/friday/` | Dicadangkan, belum aktif | — | — |
 
