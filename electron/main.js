@@ -1,11 +1,13 @@
 // Electron main process: owns the window, the menu and every file operation.
 // The renderer (the UI) never touches files directly; it can only call the
 // narrow API in preload.cjs, and every argument is checked again here.
-import {app, BrowserWindow, ipcMain, dialog, session, Menu} from 'electron';
+import {app, BrowserWindow, ipcMain, dialog, session, Menu, nativeTheme} from 'electron';
 import {fileURLToPath} from 'node:url';
 import {dirname, join, resolve} from 'node:path';
 import {readFile, writeFile, stat} from 'node:fs/promises';
+import {release} from 'node:os';
 import {createFileStore} from './storage/file-store.js';
+import {acrylicSupported, windowLook} from './window-look.js';
 import {createProject, validateProject, LIMITS} from '../src/storage/schema.js';
 import {ENGINE_VERSION} from '../src/core/version.js';
 
@@ -26,6 +28,8 @@ let store;
 let mainWindow;
 let allowClose = false;
 let closeTimer = null;
+// The blurred desktop behind the window needs Windows 11 22H2 or newer.
+const ACRYLIC = acrylicSupported(process.platform, release());
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -34,7 +38,10 @@ function createWindow() {
     minWidth: 900,
     minHeight: 600,
     title: 'Calculus Lab',
-    backgroundColor: '#111315',
+    // Start with the default look (night, desktop backdrop); the UI sends the
+    // viewer's own choice through window:look as soon as it has loaded.
+    backgroundColor: windowLook({}, ACRYLIC).backgroundColor,
+    ...(ACRYLIC ? {backgroundMaterial: 'acrylic'} : {}),
     webPreferences: {
       preload: join(here, 'preload.cjs'),
       contextIsolation: true, // UI code cannot reach Electron/Node internals
@@ -90,7 +97,16 @@ function handle(channel, fn) {
 }
 
 function registerIpc() {
-  handle('app:info', () => ({engineVersion: ENGINE_VERSION, appVersion: app.getVersion(), projectsDir: store.dir}));
+  handle('app:info', () => ({engineVersion: ENGINE_VERSION, appVersion: app.getVersion(), projectsDir: store.dir, acrylic: ACRYLIC}));
+  // Theme and backdrop: only known values pass (normaliseLook); nothing else
+  // about the window can be changed from the UI.
+  handle('window:look', (look) => {
+    const result = windowLook(look, ACRYLIC);
+    nativeTheme.themeSource = result.themeSource;
+    if (ACRYLIC) mainWindow.setBackgroundMaterial?.(result.material);
+    mainWindow.setBackgroundColor(result.backgroundColor);
+    return {acrylic: result.acrylic};
+  });
   handle('projects:list', () => store.list());
   handle('projects:load', (id) => {
     if (!isId(id)) throw Error('Invalid project id.');

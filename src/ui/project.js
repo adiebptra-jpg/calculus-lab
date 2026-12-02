@@ -16,6 +16,7 @@ export function updateProjectLabels() {
   if (!app.state) return;
   const {id, name} = app.state.project;
   $('projectName').textContent = name;
+  $('footer').textContent = `${t('footer.local')}   /   ${name}`;
   document.title = `${name} — Calculus Lab`;
   app.fileMenu?.update({items: projectItems, id, name});
 }

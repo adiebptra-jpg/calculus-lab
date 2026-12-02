@@ -31,7 +31,7 @@ export function toFraction({x, y}, viewport) {
 }
 export function fromFraction(saved, size, viewport, margin = EDGE_MARGIN) {
   const fx = Number(saved?.fx), fy = Number(saved?.fy);
-  if (!Number.isFinite(fx) || !Number.isFinite(fy)) return snapToEdge({x: viewport.width, y: viewport.height * 0.35}, size, viewport, margin);
+  if (!Number.isFinite(fx) || !Number.isFinite(fy)) return snapToEdge({x: viewport.width, y: viewport.height * 0.66}, size, viewport, margin);
   return snapToEdge({x: fx * viewport.width, y: fy * viewport.height}, size, viewport, margin);
 }
 

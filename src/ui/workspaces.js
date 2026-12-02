@@ -2,6 +2,7 @@
 // UI never needs to know which workspace it is talking to.
 // Every view exports: fillInputs, calculate, rerender, check, relabel, wire, show.
 import {app, $} from './context.js';
+import {refreshSegments} from './parts.js';
 import * as functions from './views/functions.js';
 import * as algebra from './views/algebra.js';
 import * as matrix from './views/matrix.js';
@@ -22,6 +23,7 @@ export function fillAll() {
   for (const view of Object.values(views)) view.fillInputs();
   for (const view of Object.values(views)) view.calculate(); // an opened project shows its results right away
   for (const view of Object.values(views)) view.check();
+  refreshSegments();
   showWorkspace(app.state.project.activeWorkspace);
 }
 

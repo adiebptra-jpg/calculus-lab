@@ -8,6 +8,7 @@
 //   workspaces.js  the four views behind one interface
 //   views/*.js     one file per workspace
 //   file-menu.js   the floating AssistiveTouch-style menu
+//   look.js        theme, backdrop and the toolbar switch
 //
 // All maths lives in src/core, all file access in electron/, all texts in src/app/i18n.
 import {app, api, $, t, msg, prefs, status, apiError, el} from './context.js';
@@ -17,6 +18,11 @@ import {scheduleSave, saveNow, flushSave} from './save.js';
 import {views, showWorkspace, relabelAll, wireAll} from './workspaces.js';
 import {menuActions, openFirstProject, refreshProjectList, showProject, updateProjectLabels} from './project.js';
 import {createFileMenu} from './file-menu.js';
+import {refreshSegments} from './parts.js';
+import {look, applyLook, toggleTheme, setBackdrop, initLook, relabelLook} from './look.js';
+
+/** Canvases read colours from CSS, so they repaint after a theme change. */
+const redraw = () => app.state && views.functions.draw();
 
 /** Write every visible text in the current language. */
 function applyLanguage() {
@@ -24,18 +30,14 @@ function applyLanguage() {
   for (const node of document.querySelectorAll('[data-i18n]')) node.textContent = t(node.dataset.i18n);
   for (const node of document.querySelectorAll('[data-i18n-placeholder]')) node.placeholder = t(node.dataset.i18nPlaceholder);
   for (const node of document.querySelectorAll('[data-i18n-aria]')) node.setAttribute('aria-label', t(node.dataset.i18nAria));
-  $('themeToggle').textContent = t(document.documentElement.dataset.theme === 'night' ? 'bar.theme.night' : 'bar.theme.day');
-  if (app.info) $('footer').textContent = t('footer', {app: app.info.appVersion, engine: app.info.engineVersion, dir: app.info.projectsDir});
+  for (const node of document.querySelectorAll('[data-i18n-title]')) node.title = t(node.dataset.i18nTitle);
+  relabelLook();
+  // Versions and the projects folder stay one hover away, as in the Figma footer.
+  if (app.info) $('footer').title = t('footer', {app: app.info.appVersion, engine: app.info.engineVersion, dir: app.info.projectsDir});
   if (app.lastStatus) status(app.lastStatus.message, app.lastStatus.isError);
   relabelAll();
+  refreshSegments();
   updateProjectLabels();
-}
-
-function applyTheme(theme) {
-  document.documentElement.dataset.theme = theme;
-  $('themeToggle').textContent = t(theme === 'night' ? 'bar.theme.night' : 'bar.theme.day');
-  $('themeToggle').setAttribute('aria-pressed', String(theme === 'night'));
-  if (app.state) views.functions.draw();
 }
 
 function wire() {
@@ -48,6 +50,13 @@ function wire() {
     });
   }
   $('notes').addEventListener('input', (e) => { app.state.set('notes', e.target.value); scheduleSave(); });
+  // Project notes live behind a footer button, so the three panels keep the whole screen.
+  $('notesToggle').addEventListener('click', () => {
+    const open = $('notesBox').hidden;
+    $('notesBox').hidden = !open;
+    $('notesToggle').setAttribute('aria-expanded', String(open));
+    if (open) $('notes').focus();
+  });
   document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveNow(); }
   });
@@ -62,24 +71,25 @@ function wire() {
     prefs.set('language', next);
     applyLanguage();
   });
-  $('themeToggle').addEventListener('click', () => {
-    const next = document.documentElement.dataset.theme === 'night' ? 'day' : 'night';
-    prefs.set('theme', next);
-    applyTheme(next);
-  });
+  $('themeToggle').addEventListener('click', () => toggleTheme(redraw));
 }
 
 async function start() {
-  applyTheme(prefs.get('theme', 'night') === 'day' ? 'day' : 'night');
+  applyLook(redraw);
   applyLanguage();
   if (!api) {
     document.body.textContent = t('start.needElectron');
     return;
   }
   app.info = await api.info();
+  initLook(app.info);
   const {project, recovered, fresh} = await openFirstProject();
   app.state = createState(project);
-  app.fileMenu = createFileMenu($('fileMenu'), {t, prefs, ...menuActions});
+  app.fileMenu = createFileMenu($('fileMenu'), {
+    t, prefs, ...menuActions,
+    backdrop: () => ({current: look.backdrop, supported: look.supported}),
+    onBackdrop: (next) => setBackdrop(next),
+  });
   wire();
   await refreshProjectList();
   applyLanguage();

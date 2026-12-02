@@ -1,13 +1,17 @@
-// Functions & Graphs view: curve list (f1…f6), operations on the active
-// curve, intersections, and the 2D graph.
+// Functions & Graphs view. Left: curve list (f1…f6), operation on the active
+// curve, intersections. Middle: the 2D graph and result cards. Right: the
+// details of each result as steps. Everything updates while typing.
 import {app, $, el, fill, t, errorBox, debounce} from '../context.js';
+import {resultCard, stepCard, subscript} from '../parts.js';
+import {pretty, roundNumbers} from '../../app/format.js';
 import {scheduleSave} from '../save.js';
 import {runFunctions, plotCurves, validateCurve, runIntersections, MAX_CURVES} from '../../app/workspaces/functions.js';
 import {samplePolylines, viewBounds, toScreen, gridTicks} from '../../app/graph.js';
 
 // Curve styles: dash pattern + colour so curves differ without relying on colour alone.
-const DASHES = [[], [10, 6], [2, 5], [12, 4, 2, 4], [16, 5, 4, 5], [5, 3]];
-const swatchStyle = (i) => (i === 0 ? 'solid' : i === 2 ? 'dotted' : 'dashed');
+// The first three curves differ by colour (Figma: curve/1–3); later ones reuse a colour, so they get a dash too.
+const DASHES = [[], [], [], [10, 6], [2, 5], [12, 4, 2, 4]];
+const swatchStyle = (i) => (i < 3 ? 'solid' : i === 4 ? 'dotted' : 'dashed');
 const ws = () => app.state.project.workspaces.functions;
 
 function update(change) {
@@ -18,41 +22,47 @@ function update(change) {
 // ---------------------------------------------------------------- calculate
 export function calculate() {
   app.results.functions = runFunctions(ws());
-  renderResult();
   calculateIntersections();
 }
 function calculateIntersections() {
   app.results.intersections = ws().intersections.show ? runIntersections(ws()) : null;
-  renderIntersections();
+  renderResult();
   draw();
 }
 
+const calculateSoon = debounce(calculate, 400);
+
 export function rerender() {
-  if (app.results.functions) renderResult();
-  renderIntersections();
+  renderResult();
 }
 
+/** Result cards under the graph, and their details as steps on the right. */
 function renderResult() {
-  const result = app.results.functions;
+  const result = app.results.functions, inter = app.results.intersections;
   const box = $('fnResult');
-  if (!result.ok) return errorBox(box, result.error);
-  fill(box, ...result.lines.flatMap((l) => [
-    el('div', {class: 'line'}, el('b', {textContent: t(l.label)}), el('span', {class: 'formula', textContent: `${l.approximate ? '≈' : '='} ${t(l.value)}`})),
-    ...l.details.map((d) => el('p', {class: 'detail', textContent: t(d)})),
-  ]));
-}
-
-function renderIntersections() {
-  const r = app.results.intersections;
-  const box = $('fnIntersections');
-  if (!r) return fill(box);
-  if (!r.ok) return errorBox(box, r.error);
-  fill(box,
-    el('p', {class: 'detail', textContent: t(r.summary)}),
-    ...r.notes.map((n) => el('p', {class: 'detail', textContent: t(n)})),
-    r.skipped.length ? el('p', {class: 'detail', textContent: t('fn.intersect.skipped', {names: r.skipped.join(', ')})}) : null,
-    r.points.length ? el('ol', {}, ...r.points.map((p) => el('li', {class: 'formula', textContent: t('fn.intersect.point', {n: p.n, a: p.a, b: p.b, x: p.xText, y: p.yText})}))) : null,
-  );
+  if (!result) return;
+  const cards = [], steps = [];
+  if (!result.ok) {
+    errorBox(box, result.error);
+  } else {
+    for (const l of result.lines) {
+      const value = `${l.approximate ? '≈' : '='} ${pretty(t(l.value))}`;
+      cards.push(resultCard(subscript(t(l.label)), value));
+      steps.push(stepCard(steps.length + 1, subscript(t(l.label)), value, l.details.map((d) => t(d)).join(' ')));
+    }
+  }
+  if (inter && !inter.ok) {
+    steps.push(stepCard(steps.length + 1, t('fn.intersect.title'), '', t(inter.error)));
+  } else if (inter) {
+    cards.push(resultCard(t('fn.intersect.title'), String(inter.points.length)));
+    for (const p of inter.points.slice(0, 2)) cards.push(resultCard(`x${'₀₁₂₃₄₅₆₇₈₉'[p.n] ?? p.n}`, `≈ ${pretty(p.xText)}`));
+    const notes = [t(inter.summary), ...inter.notes.map((n) => t(n)),
+      inter.skipped.length ? t('fn.intersect.skipped', {names: inter.skipped.join(', ')}) : ''].filter(Boolean).join(' ');
+    steps.push(stepCard(steps.length + 1, t('fn.intersect.title'),
+      inter.points.map((p) => subscript(t('fn.intersect.point', {n: p.n, a: p.a, b: p.b, x: p.xText, y: p.yText}))).join('\n'), notes));
+  }
+  if (result.ok) fill(box, ...cards.slice(0, 4)); // Figma: one row of at most four results
+  fill($('fnSteps'), ...steps);
 }
 
 // ---------------------------------------------------------------- input checks
@@ -74,7 +84,7 @@ function setActive(i) {
   update((w) => ({...w, active: i}));
   document.querySelectorAll('#fnCurves .curve').forEach((row, k) => row.classList.toggle('active', k === i));
   document.querySelectorAll('#fnCurves .curve-name').forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
-  $('fnOperationFor').textContent = t('fn.operationFor', {name: `f${i + 1}`});
+  $('fnOperationFor').textContent = subscript(t('fn.operationFor', {name: `f${i + 1}`}));
   calculate();
 }
 
@@ -83,13 +93,14 @@ export function renderCurves() {
   const focusedId = document.activeElement?.id;
   fill($('fnCurves'), ...f.curves.map((curve, i) => {
     const name = `f${i + 1}`;
-    const select = el('button', {type: 'button', class: 'curve-name', textContent: `${name}(x)`, 'aria-pressed': String(i === f.active), title: t('fn.curves.select', {name}), 'aria-label': t('fn.curves.select', {name})});
+    const select = el('button', {type: 'button', class: 'curve-name', textContent: `${subscript(name)}(x) =`, 'aria-pressed': String(i === f.active), title: t('fn.curves.select', {name}), 'aria-label': t('fn.curves.select', {name})});
     select.addEventListener('click', () => setActive(i));
     const input = el('input', {id: `fnCurve${i}`, class: 'expr', value: curve.expression, maxLength: 400, autocomplete: 'off', spellcheck: false, 'aria-label': `${name}(x)`, 'aria-describedby': `fnCurveError${i}`});
     input.addEventListener('input', (e) => {
       update((w) => { w.curves[i].expression = e.target.value; return w; });
       draw();
       checkSoon();
+      calculateSoon();
     });
     input.addEventListener('focus', () => setActive(i));
     input.addEventListener('keydown', (e) => e.key === 'Enter' && calculate());
@@ -114,16 +125,17 @@ export function renderCurves() {
       });
       return field;
     };
-    const swatch = el('span', {class: 'swatch', 'aria-hidden': 'true'});
-    swatch.style.borderTopStyle = swatchStyle(i);
+    const dot = el('span', {class: 'curve-dot', 'aria-hidden': 'true'});
+    dot.style.background = `var(--curve-${(i % 3) + 1})`;
     return el('div', {class: `curve${i === f.active ? ' active' : ''}`},
-      el('div', {class: 'curve-head'}, select, input, remove),
-      el('div', {class: 'curve-domain'}, swatch, el('span', {textContent: t('fn.curves.domain')}), bound('min'), el('span', {textContent: '≤ x ≤'}), bound('max')),
+      el('div', {class: 'curve-head'}, dot, select, input, remove),
+      el('div', {class: 'curve-domain'}, el('span', {textContent: t('fn.curves.domain')}), bound('min'), el('span', {textContent: '≤ x ≤'}), bound('max')),
       el('p', {id: `fnCurveError${i}`, class: 'input-error', 'aria-live': 'polite'}),
     );
   }));
   $('fnAddCurve').disabled = f.curves.length >= MAX_CURVES;
-  $('fnOperationFor').textContent = t('fn.operationFor', {name: `f${f.active + 1}`});
+  $('fnCurveCount').textContent = `${f.curves.length} / ${MAX_CURVES}`;
+  $('fnOperationFor').textContent = subscript(t('fn.operationFor', {name: `f${f.active + 1}`}));
   if (focusedId) $(focusedId)?.focus();
   check();
 }
@@ -155,7 +167,7 @@ export function draw() {
   ctx.setLineDash([]);
   ctx.strokeStyle = color('--grid');
   ctx.fillStyle = color('--muted');
-  ctx.font = '11px system-ui';
+  ctx.font = '11px Inter, system-ui';
   for (const x of gridTicks(b.xMin, b.xMax).ticks) {
     ctx.beginPath(); ctx.moveTo(s.x(x), 0); ctx.lineTo(s.x(x), height); ctx.stroke();
     ctx.fillText(String(+x.toPrecision(6)), s.x(x) + 3, Math.min(height - 4, Math.max(12, s.y(0) - 4)));
@@ -174,10 +186,10 @@ export function draw() {
   message.textContent = reason ? t(reason) : '';
   message.classList.toggle('problem', !!reason && reason.key !== 'graph.empty');
   const order = curves.filter((c) => c.f).sort((p, q) => (p.index === f.active) - (q.index === f.active));
-  const palette = [color('--curve'), color('--accent')];
+  const palette = [color('--curve-1'), color('--curve-2'), color('--curve-3')];
   for (const c of order) {
-    ctx.strokeStyle = palette[c.index % 2];
-    ctx.lineWidth = c.index === f.active ? 2.8 : 1.8;
+    ctx.strokeStyle = palette[c.index % palette.length];
+    ctx.lineWidth = c.index === f.active ? 3 : 2.4;
     ctx.setLineDash(DASHES[c.index]);
     for (const line of samplePolylines(c.f, view, width, height)) {
       ctx.beginPath();
@@ -189,23 +201,29 @@ export function draw() {
   // Intersection markers P1, P2…
   const inter = app.results.intersections;
   if (f.intersections.show && inter?.ok) {
-    ctx.fillStyle = color('--text');
-    ctx.strokeStyle = color('--bg');
-    ctx.lineWidth = 2;
-    ctx.font = '600 12px system-ui';
+    // White ring with the coordinates next to it (Figma: intersection marker + chip).
+    ctx.lineWidth = 2.5;
+    ctx.font = '500 12px Inter, system-ui';
     for (const p of inter.points) {
       const px = s.x(p.x), py = s.y(p.y);
       if (px < -10 || px > width + 10 || py < -10 || py > height + 10) continue;
-      ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillText(`P${p.n}`, px + 8, py - 8);
+      ctx.fillStyle = color('--action-text');
+      ctx.strokeStyle = color('--text');
+      ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      const label = pretty(`(${roundNumbers(p.xText, 2)}, ${roundNumbers(p.yText, 2)})`);
+      const w = ctx.measureText(label).width + 16, lx = px + w + 20 > width ? px - w - 12 : px + 12, ly = py + 10;
+      ctx.fillStyle = color('--glass-panel');
+      ctx.beginPath(); ctx.roundRect(lx, ly, w, 22, 8); ctx.fill();
+      ctx.fillStyle = color('--text');
+      ctx.fillText(label, lx + 8, ly + 15);
     }
   }
   // Legend
   fill($('graphLegend'), ...curves.filter((c) => f.curves[c.index].expression.trim()).map((c) => {
     const sample = el('span', {class: 'swatch', 'aria-hidden': 'true'});
-    sample.style.borderTopColor = palette[c.index % 2];
+    sample.style.borderTopColor = palette[c.index % palette.length];
     sample.style.borderTopStyle = swatchStyle(c.index);
-    return el('li', {}, sample, el('span', {class: 'formula', textContent: `f${c.index + 1}(x) = ${f.curves[c.index].expression}`}));
+    return el('li', {}, sample, el('span', {class: 'formula', textContent: `${subscript(`f${c.index + 1}`)}(x) = ${pretty(f.curves[c.index].expression)}`}));
   }));
 }
 
@@ -213,6 +231,8 @@ function changeView(change) {
   update((w) => ({...w, view: change(w.view)}));
   draw();
 }
+
+const debounceIntersections = debounce(calculateIntersections, 400);
 
 // ---------------------------------------------------------------- fill & wire
 export function fillInputs() {
@@ -242,20 +262,19 @@ export function wire() {
     renderCurves();
     $(`fnCurve${ws().active}`)?.focus();
   });
-  $('fnAngle').addEventListener('change', (e) => { update((w) => ({...w, angle: e.target.value})); draw(); checkSoon(); });
-  $('fnOperation').addEventListener('change', (e) => { update((w) => ({...w, operation: e.target.value})); updateOperationFields(); });
+  $('fnAngle').addEventListener('change', (e) => { update((w) => ({...w, angle: e.target.value})); draw(); checkSoon(); calculateSoon(); });
+  $('fnOperation').addEventListener('change', (e) => { update((w) => ({...w, operation: e.target.value})); updateOperationFields(); calculate(); });
   for (const [id, key] of [['fnX', 'x'], ['fnA', 'a'], ['fnB', 'b'], ['fnPoint', 'point']]) {
-    $(id).addEventListener('input', (e) => update((w) => ({...w, inputs: {...w.inputs, [key]: e.target.value}})));
+    $(id).addEventListener('input', (e) => { update((w) => ({...w, inputs: {...w.inputs, [key]: e.target.value}})); calculateSoon(); });
   }
-  $('fnDirection').addEventListener('change', (e) => update((w) => ({...w, inputs: {...w.inputs, direction: e.target.value}})));
-  $('fnCalculate').addEventListener('click', calculate);
+  $('fnDirection').addEventListener('change', (e) => { update((w) => ({...w, inputs: {...w.inputs, direction: e.target.value}})); calculate(); });
   $('fnIntersectShow').addEventListener('change', (e) => {
     update((w) => ({...w, intersections: {...w.intersections, show: e.target.checked}}));
     updateOperationFields();
     calculateIntersections();
   });
   for (const [id, key] of [['fnIntersectFrom', 'from'], ['fnIntersectTo', 'to']]) {
-    $(id).addEventListener('input', (e) => update((w) => ({...w, intersections: {...w.intersections, [key]: e.target.value}})));
+    $(id).addEventListener('input', (e) => { update((w) => ({...w, intersections: {...w.intersections, [key]: e.target.value}})); debounceIntersections(); });
   }
   // Graph: buttons, drag to pan, wheel to zoom.
   $('zoomIn').addEventListener('click', () => changeView((v) => ({...v, span: Math.max(1e-6, v.span / 1.5)})));

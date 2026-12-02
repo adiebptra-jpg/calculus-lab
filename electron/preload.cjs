@@ -5,6 +5,8 @@ const {contextBridge, ipcRenderer} = require('electron');
 
 contextBridge.exposeInMainWorld('calculusLab', {
   info: () => ipcRenderer.invoke('app:info'),
+  // Theme ('day' | 'night') and backdrop ('desktop' | 'app'); checked again in main.
+  setLook: (look) => ipcRenderer.invoke('window:look', look),
   projects: {
     list: () => ipcRenderer.invoke('projects:list'),
     load: (id) => ipcRenderer.invoke('projects:load', id),

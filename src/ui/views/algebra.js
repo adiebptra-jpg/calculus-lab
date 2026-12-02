@@ -1,8 +1,11 @@
-// Algebra view: expression, result and conditions on the left; the solution
-// steps in their own panel on the right.
+// Algebra view. Left: expression, operation and the formula keypad.
+// Middle: the simplified result, large, with its conditions.
+// Right: the solution steps. The result updates while typing.
 import {app, $, el, fill, t, errorBox, debounce} from '../context.js';
 import {scheduleSave} from '../save.js';
 import {runAlgebra, validateAlgebra} from '../../app/workspaces/algebra.js';
+import {stepCard, resultCard, buildKeypad} from '../parts.js';
+import {pretty} from '../../app/format.js';
 
 const ws = () => app.state.project.workspaces.algebra;
 
@@ -10,6 +13,7 @@ export function calculate() {
   app.results.algebra = runAlgebra(ws());
   rerender();
 }
+const calculateSoon = debounce(() => !validateAlgebra(ws()) && calculate(), 400);
 
 export function rerender() {
   const r = app.results.algebra;
@@ -19,14 +23,25 @@ export function rerender() {
   $('algStepsEmpty').hidden = r.ok;
   if (!r.ok) {
     fill(steps);
+    fill($('algCards'));
     return errorBox(box, r.error);
   }
+  const conditions = r.conditions.map((c) => `${pretty(c)} ≠ 0`).join(', ');
   fill(box,
-    el('div', {class: 'line'}, el('b', {textContent: t('alg.result')}), el('span', {class: 'formula', textContent: '= ' + r.result})),
-    r.conditions.length ? el('p', {class: 'detail', textContent: t('alg.validWhere', {conditions: r.conditions.map((c) => `${c} ≠ 0`).join(', ')})}) : null,
-    r.hasFunctions ? el('p', {class: 'detail', textContent: t('alg.functionsKept')}) : null,
+    el('div', {class: 'big-result'},
+      el('p', {class: 'original formula', textContent: pretty(ws().expression)}),
+      el('p', {class: 'equals', textContent: '=', 'aria-hidden': 'true'}),
+      el('p', {class: 'answer formula', textContent: pretty(r.result)}),
+      conditions ? el('span', {class: 'chip', textContent: t('alg.validFor', {conditions})}) : null,
+      r.hasFunctions ? el('p', {class: 'hint', textContent: t('alg.functionsKept')}) : null,
+    ),
   );
-  fill(steps, ...r.steps.map((s) => el('li', {}, el('div', {class: 'step-title', textContent: t({core: s.title})}), el('div', {class: 'formula step-math', textContent: s.source}))));
+  fill($('algCards'),
+    resultCard(t('alg.result'), pretty(r.result)),
+    conditions ? resultCard(t('alg.conditions'), conditions) : null,
+    resultCard(t('alg.stepCount'), String(r.steps.length)),
+  );
+  fill(steps, ...r.steps.map((s, i) => stepCard(i + 1, t({core: s.title}), pretty(s.source))));
 }
 
 export function check() {
@@ -40,15 +55,17 @@ export function fillInputs() {
   $('algExpression').value = ws().expression;
 }
 
-export function relabel() {}
+export function relabel() {
+  buildKeypad($('algKeypad'), () => $('algExpression'));
+}
 
 export function wire() {
   $('algExpression').addEventListener('input', (e) => {
     app.state.update('algebra', (w) => ({...w, expression: e.target.value}));
     scheduleSave();
     checkSoon();
+    calculateSoon();
   });
-  $('algSimplify').addEventListener('click', calculate);
   $('algExpression').addEventListener('keydown', (e) => e.key === 'Enter' && calculate());
 }
 

@@ -1,6 +1,9 @@
-// Trigonometry view: known values with sliders on the left, the triangle
-// drawn to scale on the right. Everything recalculates while typing.
+// Trigonometry view. Left: triangle type, known values with sliders.
+// Middle: the triangle drawn to scale and the computed values.
+// Right: the solution steps. Everything recalculates while typing.
 import {app, $, el, fill, svgEl, t, errorBox, fillSelect, debounce} from '../context.js';
+import {resultCard, stepCard, refreshSegments} from '../parts.js';
+import {latexToText, roundNumbers} from '../../app/format.js';
 import {scheduleSave} from '../save.js';
 import {runTrig, TRIANGLE_CASES} from '../../app/workspaces/trig.js';
 import {triangleDiagram, sliderRange} from '../../app/triangle-diagram.js';
@@ -23,23 +26,21 @@ function renderResult() {
   const r = app.results.trig;
   if (!r) return;
   const box = $('trResult');
-  if (!r.ok) return errorBox(box, r.error);
+  if (!r.ok) {
+    fill($('trSteps'));
+    return errorBox(box, r.error);
+  }
   const unit = r.angleUnit === 'rad' ? ' rad' : '°';
   solution = Math.min(solution, r.solutions.length - 1);
+  const s = r.solutions[solution];
+  // Cards show what was solved for; the known values are already on the left.
+  const known = TRIANGLE_CASES[ws().caseId]?.fields ?? [];
+  const cards = [];
+  for (const k of ['a', 'b', 'c']) if (!known.includes(k)) cards.push(resultCard(t('tr.sideField', {name: k}), `≈ ${roundNumbers(s.sides[k])}`));
+  for (const k of ['A', 'B', 'C']) if (!known.includes(k)) cards.push(resultCard(t('tr.angleName', {name: k}), `≈ ${roundNumbers(s.angles[k])}${unit}`));
+  fill(box, ...cards);
   const note = t('mx.stepsNote');
-  fill(box,
-    r.solutions.length > 1 ? el('p', {class: 'detail', textContent: t('tr.ambiguous', {count: r.solutions.length})}) : null,
-    ...r.solutions.map((s, i) =>
-      el('div', {},
-        r.solutions.length > 1 ? el('b', {textContent: t('tr.solution', {n: i + 1})}) : null,
-        el('div', {class: 'line formula', textContent: `a ≈ ${s.sides.a}   b ≈ ${s.sides.b}   c ≈ ${s.sides.c}`}),
-        el('div', {class: 'line formula', textContent: `A ≈ ${s.angles.A}${unit}   B ≈ ${s.angles.B}${unit}   C ≈ ${s.angles.C}${unit}`}),
-        el('details', {}, el('summary', {textContent: t('tr.steps')}),
-          note ? el('p', {class: 'detail', textContent: note}) : null,
-          el('ol', {}, ...s.steps.map((st) => el('li', {}, el('div', {textContent: st.title}), el('code', {textContent: st.latex}), st.note ? el('p', {class: 'detail', textContent: st.note}) : null)))),
-      ),
-    ),
-  );
+  fill($('trSteps'), ...s.steps.map((st, i) => stepCard(i + 1, st.title, latexToText(st.latex), [i === 0 ? note : '', st.note ?? ''].filter(Boolean).join(' '))));
 }
 
 /** The triangle drawn to scale. */
@@ -57,22 +58,26 @@ export function draw() {
   message.hidden = true;
   const unit = r.angleUnit;
   const chosen = r.solutions[solution] ?? r.solutions[0];
-  fill($('trSolutions'), ...(r.solutions.length > 1 ? r.solutions.map((_, i) => {
-    const b = el('button', {type: 'button', class: 'solution', textContent: t('tr.solution', {n: i + 1}), 'aria-pressed': String(i === solution)});
-    b.addEventListener('click', () => { solution = i; draw(); });
-    return b;
-  }) : []));
+  fill($('trSolutions'), ...(r.solutions.length > 1 ? [
+    el('span', {class: 'hint', textContent: t('tr.ambiguous', {count: r.solutions.length})}),
+    ...r.solutions.map((_, i) => {
+      const b = el('button', {type: 'button', class: 'solution', textContent: t('tr.solution', {n: i + 1}), 'aria-pressed': String(i === solution)});
+      b.addEventListener('click', () => { solution = i; rerender(); });
+      return b;
+    }),
+  ] : []));
   const d = triangleDiagram(chosen.triangle, unit);
+  const known = (k) => (TRIANGLE_CASES[ws().caseId]?.fields ?? []).includes(k);
   const nodes = [svgEl('polygon', {class: 'tri-outline', points: d.outline.map((p) => p.join(',')).join(' ')})];
   for (const k of ['A', 'B', 'C']) {
     const v = d.vertices[k];
     nodes.push(svgEl('path', {class: 'tri-arc', d: v.arc}));
     nodes.push(svgEl('text', {class: 'tri-vertex', x: v.label[0], y: v.label[1]}, k));
-    nodes.push(svgEl('text', {class: 'tri-angle', x: v.valueLabel[0], y: v.valueLabel[1]}, `${chosen.angles[k]}${unit === 'rad' ? '' : '°'}`));
+    nodes.push(svgEl('text', {class: 'tri-angle', x: v.valueLabel[0], y: v.valueLabel[1]}, `${roundNumbers(chosen.angles[k], 2)}${unit === 'rad' ? '' : '°'}`));
   }
   for (const k of ['a', 'b', 'c']) {
     const s = d.sides[k];
-    nodes.push(svgEl('text', {class: 'tri-side', x: s.label[0], y: s.label[1]}, `${k} = ${chosen.sides[k]}`));
+    nodes.push(svgEl('text', {class: 'tri-side', x: s.label[0], y: s.label[1]}, `${k} ${known(k) ? '=' : '≈'} ${roundNumbers(chosen.sides[k])}`));
   }
   fill(svg, ...nodes);
 }
@@ -89,6 +94,9 @@ export function renderFields() {
     const range = sliderRange(k, numeric, {angleUnit: tr.angleUnit, rightTriangle: config.type === 'right'});
     const slider = el('input', {type: 'range', min: range.min, max: range.max, step: range.step, 'aria-label': t('tr.adjust', {name: label})});
     slider.value = Number.isFinite(numeric) ? String(numeric) : String(range.min);
+    // The part left of the knob is filled with the accent colour (Figma: Trig/Field).
+    const paint = () => slider.style.setProperty('--fill', `${((Number(slider.value) - range.min) / (range.max - range.min)) * 100}%`);
+    paint();
     const set = (value) => {
       app.state.update('trig', (s) => ({...s, raw: {...s.raw, [k]: value}}));
       solution = 0;
@@ -98,40 +106,67 @@ export function renderFields() {
     input.addEventListener('input', (e) => {
       const v = Number(e.target.value.replace(',', '.'));
       if (Number.isFinite(v)) slider.value = String(v);
+      paint();
       set(e.target.value);
     });
     slider.addEventListener('input', (e) => {
       const v = String(Number(Number(e.target.value).toPrecision(6)));
       input.value = v;
+      paint();
       set(v);
     });
-    return el('div', {class: 'trig-field'}, el('label', {htmlFor: `trField${k}`, textContent: label}), input, slider);
+    return el('div', {class: 'trig-field'},
+      el('label', {class: 'field-label', htmlFor: `trField${k}`, textContent: isAngle ? t('tr.angleName', {name: k}) : label}),
+      el('div', {class: 'unit-input'}, input, el('span', {class: 'unit', textContent: isAngle ? unit : t('tr.units')})),
+      slider);
   }));
+}
+
+const typeOf = (caseId) => (TRIANGLE_CASES[caseId]?.type === 'right' ? 'right' : 'general');
+
+/** Right-angled / general switch; the case list shows only that type. */
+function renderType() {
+  const current = typeOf(ws().caseId);
+  fill($('trType'), ...['right', 'general'].map((type) => {
+    const b = el('button', {type: 'button', textContent: t(`tr.type.${type}`), 'aria-pressed': String(type === current)});
+    b.addEventListener('click', () => {
+      if (type === current) return;
+      const first = Object.keys(TRIANGLE_CASES).find((id) => typeOf(id) === type);
+      setCase(first);
+    });
+    return b;
+  }));
+  fillSelect($('trCase'), Object.keys(TRIANGLE_CASES).filter((id) => typeOf(id) === current).map((id) => [id, t('tr.case.' + id)]));
+  $('trCase').value = ws().caseId;
+}
+
+function setCase(caseId) {
+  const config = TRIANGLE_CASES[caseId];
+  app.state.update('trig', (s) => ({...s, caseId, raw: Object.fromEntries(config.fields.map((k) => [k, String(config.defaults[k])]))}));
+  solution = 0;
+  scheduleSave();
+  renderType();
+  renderFields();
+  calculate();
 }
 
 export function fillInputs() {
   solution = 0;
-  $('trCase').value = ws().caseId;
+  renderType();
   $('trUnit').value = ws().angleUnit;
   renderFields();
 }
 
 export function relabel() {
-  fillSelect($('trCase'), Object.keys(TRIANGLE_CASES).map((id) => [id, t('tr.case.' + id)]));
-  if (app.state) renderFields();
+  if (!app.state) return;
+  renderType();
+  renderFields();
 }
 
 export function check() {}
 
 export function wire() {
-  $('trCase').addEventListener('change', (e) => {
-    const config = TRIANGLE_CASES[e.target.value];
-    app.state.update('trig', (s) => ({...s, caseId: e.target.value, raw: Object.fromEntries(config.fields.map((k) => [k, String(config.defaults[k])]))}));
-    solution = 0;
-    scheduleSave();
-    renderFields();
-    calculate();
-  });
+  $('trCase').addEventListener('change', (e) => setCase(e.target.value));
   $('trUnit').addEventListener('change', (e) => {
     const unit = e.target.value;
     // Convert the known angles so the triangle stays the same.
@@ -146,9 +181,9 @@ export function wire() {
     });
     scheduleSave();
     renderFields();
+    refreshSegments($('ws-trig'));
     calculate();
   });
-  $('trSolve').addEventListener('click', calculate);
   new ResizeObserver(() => draw()).observe($('trDiagram'));
 }
 

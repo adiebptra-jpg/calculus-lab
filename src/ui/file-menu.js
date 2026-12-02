@@ -3,6 +3,7 @@
 //   [Project name ▸]  → list of projects to switch to + rename
 //   Save · Export · Delete
 //   [File ▸]          → New project · Import project
+//   Background: Desktop / Calculus Lab (the window backdrop)
 // Positioning maths lives in src/app/floating.js (tested without a window).
 // No innerHTML: every text is set with textContent.
 import {isDrag, snapToEdge, clampPosition, toFraction, fromFraction, menuPlacement} from '../app/floating.js';
@@ -170,6 +171,15 @@ export function createFileMenu(host, actions) {
       sub.append(item(t('menu.new'), run(actions.onNew)), item(t('menu.import'), run(actions.onImport)));
       parts.push(sub);
     }
+    // Window backdrop: the blurred desktop (Windows 11 22H2+) or our own.
+    parts.push(separator());
+    const {current, supported} = actions.backdrop();
+    const shown = supported ? current : 'app';
+    const next = shown === 'desktop' ? 'app' : 'desktop';
+    const backdrop = item(`${t('menu.backdrop')}: ${t(`menu.backdrop.${shown}`)}`, () => { actions.onBackdrop(next); render(); });
+    backdrop.disabled = !supported;
+    parts.push(backdrop);
+    if (!supported) parts.push(Object.assign(document.createElement('p'), {className: 'menu-note', textContent: t('menu.backdrop.unsupported')}));
     const focused = document.activeElement && menu.contains(document.activeElement) ? [...menu.querySelectorAll('button')].indexOf(document.activeElement) : -1;
     menu.replaceChildren(...parts);
     if (focused >= 0) menu.querySelectorAll('button')[focused]?.focus();
