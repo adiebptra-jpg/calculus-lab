@@ -89,7 +89,7 @@ export function renderFields() {
   fill($('trFields'), ...(config?.fields ?? []).map((k) => {
     const isAngle = k === k.toUpperCase();
     const label = isAngle ? t('tr.angleField', {name: k, unit}) : t('tr.sideField', {name: k});
-    const input = el('input', {id: `trField${k}`, value: tr.raw[k] ?? '', maxLength: 120, placeholder: isAngle && unit === 'rad' ? t('tr.radPlaceholder') : ''});
+    const input = el('input', {id: `trField${k}`, 'data-math': '', value: tr.raw[k] ?? '', maxLength: 120, placeholder: isAngle && unit === 'rad' ? t('tr.radPlaceholder') : ''});
     const numeric = Number(String(tr.raw[k] ?? '').replace(',', '.'));
     const range = sliderRange(k, numeric, {angleUnit: tr.angleUnit, rightTriangle: config.type === 'right'});
     const slider = el('input', {type: 'range', min: range.min, max: range.max, step: range.step, 'aria-label': t('tr.adjust', {name: label})});

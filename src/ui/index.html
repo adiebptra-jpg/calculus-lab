@@ -43,7 +43,8 @@
 <main>
   <section id="ws-functions" class="workspace" hidden>
     <div class="panel inputs">
-      <h2 class="panel-title" data-i18n="tab.functions"></h2>
+      <div class="panel-head"><h2 class="panel-title" data-i18n="tab.functions"></h2>
+        <button type="button" class="keypad-toggle" data-keypad-scope="ws-functions" aria-expanded="false" aria-haspopup="dialog" data-i18n-aria="keypad.open" data-i18n-title="keypad.title">√α</button></div>
       <div id="fnCurves" class="curves"></div>
       <button id="fnAddCurve" class="add-curve" type="button"><span data-i18n="fn.curves.add"></span><span id="fnCurveCount" class="count"></span></button>
       <p id="fnOperationFor" class="field-label"></p>
@@ -54,17 +55,17 @@
         <option value="integral" data-i18n="fn.op.integral"></option>
         <option value="limit" data-i18n="fn.op.limit"></option>
       </select>
-      <div class="row" data-for="evaluate derivative"><label class="inline">x =<input id="fnX" inputmode="decimal"></label></div>
-      <div class="row" data-for="integral"><label class="inline"><span data-i18n="fn.from"></span><input id="fnA" inputmode="decimal"></label><label class="inline"><span data-i18n="fn.to"></span><input id="fnB" inputmode="decimal"></label></div>
+      <div class="row" data-for="evaluate derivative"><label class="inline">x =<input id="fnX" data-math inputmode="decimal"></label></div>
+      <div class="row" data-for="integral"><label class="inline"><span data-i18n="fn.from"></span><input id="fnA" data-math inputmode="decimal"></label><label class="inline"><span data-i18n="fn.to"></span><input id="fnB" data-math inputmode="decimal"></label></div>
       <div class="row" data-for="limit">
-        <label class="inline">x →<input id="fnPoint" data-i18n-placeholder="fn.pointPlaceholder"></label>
+        <label class="inline">x →<input id="fnPoint" data-math data-i18n-placeholder="fn.pointPlaceholder"></label>
         <select id="fnDirection" data-i18n-aria="fn.side"><option value="both" data-i18n="fn.both"></option><option value="left" data-i18n="fn.left"></option><option value="right" data-i18n="fn.right"></option></select>
       </div>
       <div class="field"><span class="field-label" data-i18n="fn.angle"></span>
         <select id="fnAngle" class="as-segments"><option value="rad" data-i18n="fn.rad"></option><option value="deg" data-i18n="fn.deg"></option></select></div>
       <label class="switch-row"><span data-i18n="fn.intersect.show"></span><input id="fnIntersectShow" class="switch" type="checkbox"></label>
       <div class="field" id="fnIntersectRange"><span class="field-label" data-i18n="fn.range"></span>
-        <div class="row nowrap"><input id="fnIntersectFrom" inputmode="decimal" data-i18n-aria="fn.intersect.from"><span class="muted" data-i18n="fn.until"></span><input id="fnIntersectTo" inputmode="decimal" data-i18n-aria="fn.intersect.to"></div></div>
+        <div class="row nowrap"><input id="fnIntersectFrom" data-math inputmode="decimal" data-i18n-aria="fn.intersect.from"><span class="muted" data-i18n="fn.until"></span><input id="fnIntersectTo" data-math inputmode="decimal" data-i18n-aria="fn.intersect.to"></div></div>
       <p class="hint" data-i18n="fn.hint"></p>
     </div>
     <div class="panel main graph">
@@ -83,7 +84,8 @@
   <section id="ws-algebra" class="workspace" hidden>
     <div class="panel inputs">
       <h2 class="panel-title" data-i18n="tab.algebra"></h2>
-      <label class="field"><span class="field-label" data-i18n="alg.expression"></span><input id="algExpression" class="big-input" autocomplete="off" spellcheck="false" maxlength="600" aria-describedby="algInputError"></label>
+      <label class="field"><span class="field-label" data-i18n="alg.expression"></span><input id="algExpression" class="big-input" data-math autocomplete="off" spellcheck="false" maxlength="600" aria-describedby="algInputError"></label>
+      <div id="algPreview" class="math-preview" aria-hidden="true"></div>
       <p id="algInputError" class="input-error" aria-live="polite"></p>
       <div class="field"><span class="field-label" data-i18n="fn.operation"></span>
         <div class="segments" role="group" data-i18n-aria="fn.operation">
@@ -108,7 +110,8 @@
 
   <section id="ws-matrix" class="workspace" hidden>
     <div class="panel inputs">
-      <h2 class="panel-title" data-i18n="tab.matrix"></h2>
+      <div class="panel-head"><h2 class="panel-title" data-i18n="tab.matrix"></h2>
+        <button type="button" class="keypad-toggle" data-keypad-scope="ws-matrix" aria-expanded="false" aria-haspopup="dialog" data-i18n-aria="keypad.open" data-i18n-title="keypad.title">√α</button></div>
       <div class="field"><span class="field-label" data-i18n="mx.operation"></span><select id="mxOperation"></select></div>
       <fieldset class="matrix-field"><legend class="field-label" data-i18n="mx.matrixA"></legend>
         <div class="row nowrap size"><input id="mxARows" type="number" min="1" max="8" data-i18n-aria="mx.rows"><span class="muted">×</span><input id="mxACols" type="number" min="1" max="8" data-i18n-aria="mx.cols"></div>
@@ -130,7 +133,8 @@
 
   <section id="ws-trig" class="workspace" hidden>
     <div class="panel inputs">
-      <h2 class="panel-title" data-i18n="tab.trig"></h2>
+      <div class="panel-head"><h2 class="panel-title" data-i18n="tab.trig"></h2>
+        <button type="button" class="keypad-toggle" data-keypad-scope="ws-trig" aria-expanded="false" aria-haspopup="dialog" data-i18n-aria="keypad.open" data-i18n-title="keypad.title">√α</button></div>
       <div id="trType" class="segments" role="group" data-i18n-aria="tr.type"></div>
       <div class="field"><span class="field-label" data-i18n="tr.known"></span><select id="trCase"></select></div>
       <div class="field"><span class="field-label" data-i18n="tr.unit"></span>

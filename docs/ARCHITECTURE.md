@@ -44,10 +44,11 @@ Panah hanya boleh mengarah ke bawah. `core` tidak tahu ada `app`, `app` tidak ta
 | `views/functions.js`, `algebra.js`, `matrix.js`, `trig.js` | Satu file per tab. Masing-masing mengekspor `fillInputs, calculate, rerender, check, relabel, wire, show` |
 | `file-menu.js` | Menu melayang ala AssistiveTouch, termasuk pilihan latar (Desktop / Calculus Lab) |
 | `look.js` | Tema Siang/Malam, latar jendela, dan tombol kaca ☀/☾ di toolbar |
-| `parts.js` | Komponen bersama sesuai Figma: kartu hasil, kartu langkah, tombol segmen, papan rumus |
+| `parts.js` | Komponen bersama sesuai Figma: kartu hasil, kartu langkah, tombol segmen, papan rumus (di Aljabar langsung, di tab lain lewat tombol √α) |
+| `math-view.js` | Menggambar rumus bertumpuk (pecahan, pangkat, akar) dari `src/app/math-layout.js`; dipakai untuk pratinjau saat mengetik dan hasil Aljabar |
 | `fonts/` | Inter (SIL OFL 1.1), dibundel agar tampilan sama di semua komputer |
 
-Setiap tab memakai tiga panel kaca yang sama: input | tampilan utama | langkah penyelesaian. Hasil diperbarui langsung saat mengetik. Teks tampilan (x², −, langkah LaTeX menjadi rumus terbaca) dirapikan oleh `src/app/format.js`. Warna mengikuti variabel Figma "Calculus Lab / Tema" (mode Siang dan Malam) dan semuanya ada sebagai token di bagian atas `styles.css`. Saat UI Figma masuk, cukup isi `views/` dan `index.html`/`styles.css` yang diganti. `save.js`, `project.js`, dan `context.js` tetap bisa dipakai.
+Setiap tab memakai tiga panel kaca yang sama: input | tampilan utama | langkah penyelesaian. Hasil diperbarui langsung saat mengetik. Teks tampilan (x², −, langkah LaTeX menjadi rumus terbaca) dirapikan oleh `src/app/format.js`; susunan rumus bertumpuk dibuat oleh `src/app/math-layout.js` (murni, dites). Mesin tetap menerima teks yang diketik apa adanya. Warna mengikuti variabel Figma "Calculus Lab / Tema" (mode Siang dan Malam) dan semuanya ada sebagai token di bagian atas `styles.css`. Saat UI Figma masuk, cukup isi `views/` dan `index.html`/`styles.css` yang diganti. `save.js`, `project.js`, dan `context.js` tetap bisa dipakai.
 
 ## Kenapa disusun begini
 - **Redesign tidak menyentuh matematika.** Saat UI Figma masuk, cukup `src/ui/` yang diganti. `core` dan `app` tetap.

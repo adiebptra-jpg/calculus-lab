@@ -4,6 +4,7 @@
 import {app, $, el, fill, t, errorBox, debounce} from '../context.js';
 import {resultCard, stepCard, subscript} from '../parts.js';
 import {pretty, roundNumbers} from '../../app/format.js';
+import {bindPreview} from '../math-view.js';
 import {scheduleSave} from '../save.js';
 import {runFunctions, plotCurves, validateCurve, runIntersections, MAX_CURVES} from '../../app/workspaces/functions.js';
 import {samplePolylines, viewBounds, toScreen, gridTicks} from '../../app/graph.js';
@@ -95,7 +96,7 @@ export function renderCurves() {
     const name = `f${i + 1}`;
     const select = el('button', {type: 'button', class: 'curve-name', textContent: `${subscript(name)}(x) =`, 'aria-pressed': String(i === f.active), title: t('fn.curves.select', {name}), 'aria-label': t('fn.curves.select', {name})});
     select.addEventListener('click', () => setActive(i));
-    const input = el('input', {id: `fnCurve${i}`, class: 'expr', value: curve.expression, maxLength: 400, autocomplete: 'off', spellcheck: false, 'aria-label': `${name}(x)`, 'aria-describedby': `fnCurveError${i}`});
+    const input = el('input', {id: `fnCurve${i}`, class: 'expr', 'data-math': '', value: curve.expression, maxLength: 400, autocomplete: 'off', spellcheck: false, 'aria-label': `${name}(x)`, 'aria-describedby': `fnCurveError${i}`});
     input.addEventListener('input', (e) => {
       update((w) => { w.curves[i].expression = e.target.value; return w; });
       draw();
@@ -125,10 +126,14 @@ export function renderCurves() {
       });
       return field;
     };
+    // Typeset preview under the active curve (CSS hides the others).
+    const preview = el('div', {class: 'math-preview curve-preview', 'aria-hidden': 'true'});
+    bindPreview(input, preview);
     const dot = el('span', {class: 'curve-dot', 'aria-hidden': 'true'});
     dot.style.background = `var(--curve-${(i % 3) + 1})`;
     return el('div', {class: `curve${i === f.active ? ' active' : ''}`},
       el('div', {class: 'curve-head'}, dot, select, input, remove),
+      preview,
       el('div', {class: 'curve-domain'}, el('span', {textContent: t('fn.curves.domain')}), bound('min'), el('span', {textContent: '≤ x ≤'}), bound('max')),
       el('p', {id: `fnCurveError${i}`, class: 'input-error', 'aria-live': 'polite'}),
     );

@@ -44,6 +44,10 @@
   [data-theme="night"] { --glass-panel: rgb(18 34 51 / 96%); --glass-bar: rgb(18 34 51 / 96%); }
 }
 * { box-sizing: border-box; }
+/* Seamless glass: scrollbars are invisible everywhere, scrolling still works
+   (mouse wheel, touchpad, keyboard, dragging a selection). */
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { width: 0; height: 0; display: none; }
 [hidden] { display: none !important; }
 html { height: 100%; background: var(--backdrop) fixed; }
 html[data-backdrop="desktop"] { background: transparent; }
@@ -114,8 +118,11 @@ button:disabled { cursor: default; opacity: .45; }
 /* ---------- Three panels (Figma: 340 | 640 | 364, height 655) */
 main { flex: 1; min-height: 0; padding: 27px 32px 0; }
 .workspace { height: 100%; display: grid; grid-template-columns: 340px minmax(0, 1fr) 364px; gap: 16px; }
-.panel { min-height: 0; overflow: auto; border-radius: 24px; padding: 24px; display: flex; flex-direction: column; gap: 16px; scrollbar-width: thin; }
+.panel { min-height: 0; overflow: auto; border-radius: 24px; padding: 24px; display: flex; flex-direction: column; gap: 16px; }
 .panel.main { gap: 18px; }
+/* Never squeeze panel content when the window is short: the panel scrolls instead.
+   Only the main stage (graph, triangle, result) grows and shrinks. */
+.panel > :not(.stage) { flex-shrink: 0; }
 .panel-title { margin: 0; font-size: 23px; font-weight: 600; letter-spacing: -.01em; }
 .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .field { display: grid; gap: 8px; }
@@ -264,8 +271,49 @@ input[type="range"]::-webkit-slider-thumb { appearance: none; width: 18px; heigh
 .fab-menu button:disabled { opacity: .55; cursor: default; }
 @media (prefers-reduced-motion: reduce) { .fab { transition: opacity .15s; } .look-toggle .knob { transition: none; } }
 
+/* ---------- Typeset maths (src/ui/math-view.js) */
+.math { display: inline-flex; align-items: center; white-space: nowrap; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.math .m-row, .math .m-group, .math .m-sqrt { display: inline-flex; align-items: center; }
+.math .m-var { font-style: italic; padding: 0 .03em; }
+.math .m-num, .math .m-fn { font-style: normal; }
+.math .m-fn { margin-right: .08em; }
+.math .m-op { padding: 0 .28em; }
+.math .m-raw { color: var(--muted); }
+.math .m-frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 .12em; font-size: .92em; }
+.math .m-frac .m-frac { font-size: .88em; }
+.math .m-n { padding: 0 .18em .1em; border-bottom: .07em solid currentColor; align-self: stretch; text-align: center; display: flex; justify-content: center; }
+.math .m-d { padding: .1em .18em 0; display: flex; justify-content: center; }
+.math .m-sup, .math .m-sub { display: inline-flex; }
+.math .m-sup { align-items: flex-start; }
+.math .m-sup > .m-e { font-size: .66em; margin: -.3em 0 0 .06em; }
+.math .m-sub { align-items: flex-end; }
+.math .m-sub > .m-s { font-size: .66em; margin: 0 .05em -.25em .04em; }
+.math .m-sqrt { align-items: stretch; }
+.math .m-radical { display: flex; align-items: flex-end; font-size: 1.12em; line-height: 1; padding-right: .02em; }
+.math .m-radicand { border-top: .07em solid currentColor; padding: .1em .12em 0 .08em; display: inline-flex; align-items: center; }
+.math .m-index { font-size: .55em; align-self: flex-start; margin: .05em -.45em 0 0; }
+.math .m-paren { font-weight: 300; padding: 0 .04em; }
+.math .m-group.tall > .m-paren { font-size: 1.55em; line-height: 1; transform: scaleY(1.15); }
+.math .m-slot { display: inline-block; width: .55em; height: .8em; margin: 0 .05em; border: 1px dashed currentColor; border-radius: 2px; opacity: .45; }
+
+/* Live preview under an input */
+.math-preview { min-height: 1.6em; margin-top: -8px; padding: 10px 14px; border-radius: 12px; background: var(--tab-selected); font-size: 20px;
+  overflow-x: auto; overflow-y: hidden; }
+.math-preview:empty { display: none; }
+.curve-preview { margin: 6px 0 0 22px; padding: 6px 12px; font-size: 16px; }
+.curve:not(.active) .curve-preview { display: none; }
+.big-result .original .math { font-size: 26px; color: var(--muted); }
+.big-result .answer .math { font-size: 72px; }
+
+/* Keypad button and popover (Functions, Matrices, Trigonometry) */
+.keypad-toggle { padding: 5px 10px; font-size: 14px; font-weight: 500; border-radius: 10px; color: var(--accent); }
+.keypad-toggle[aria-expanded="true"] { background: var(--tab-selected); }
+.keypad-popover { position: fixed; z-index: 60; width: 300px; padding: 12px; border-radius: 18px;
+  background: var(--glass-panel); border: 1px solid var(--glass-stroke); box-shadow: 0 12px 32px rgb(0 0 0 / 22%);
+  -webkit-backdrop-filter: blur(30px) saturate(1.15); backdrop-filter: blur(30px) saturate(1.15); }
+
 /* ---------- Smaller windows */
-@media (max-width: 1280px) { .workspace { grid-template-columns: 300px minmax(0, 1fr) 300px; } .big-result .answer { font-size: 56px; } }
+@media (max-width: 1280px) { .workspace { grid-template-columns: 300px minmax(0, 1fr) 300px; } .big-result .answer .math { font-size: 56px; } }
 @media (max-width: 1040px), (max-height: 700px) {
   body { overflow: auto; height: auto; }
   .workspace { height: auto; grid-template-columns: 1fr; }

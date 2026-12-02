@@ -18,7 +18,7 @@ import {scheduleSave, saveNow, flushSave} from './save.js';
 import {views, showWorkspace, relabelAll, wireAll} from './workspaces.js';
 import {menuActions, openFirstProject, refreshProjectList, showProject, updateProjectLabels} from './project.js';
 import {createFileMenu} from './file-menu.js';
-import {refreshSegments} from './parts.js';
+import {refreshSegments, toggleKeypad} from './parts.js';
 import {look, applyLook, toggleTheme, setBackdrop, initLook, relabelLook} from './look.js';
 
 /** Canvases read colours from CSS, so they repaint after a theme change. */
@@ -49,6 +49,7 @@ function wire() {
       showWorkspace(tab.dataset.workspace);
     });
   }
+  for (const b of document.querySelectorAll('.keypad-toggle')) b.addEventListener('click', () => toggleKeypad(b));
   $('notes').addEventListener('input', (e) => { app.state.set('notes', e.target.value); scheduleSave(); });
   // Project notes live behind a footer button, so the three panels keep the whole screen.
   $('notesToggle').addEventListener('click', () => {

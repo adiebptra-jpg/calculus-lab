@@ -87,3 +87,53 @@ export function buildKeypad(box, target) {
     return key;
   }))));
 }
+
+// ---------------------------------------------------------------- keypad popover
+// Functions, Matrices and Trigonometry open the same keypad from a button in
+// their panel header. It types into the math input you used last in that tab
+// (inputs opt in with the data-math attribute).
+let lastMathInput = null;
+document.addEventListener('focusin', (e) => {
+  if (e.target.matches?.('input[data-math]')) lastMathInput = e.target;
+});
+const targetIn = (scope) => (scope.contains(lastMathInput) ? lastMathInput : scope.querySelector('input[data-math]:not([hidden])'));
+
+let popover = null;
+let opener = null;
+function closeKeypad({focus = false} = {}) {
+  if (!popover || popover.hidden) return;
+  popover.hidden = true;
+  opener?.setAttribute('aria-expanded', 'false');
+  if (focus) opener?.focus();
+  opener = null;
+}
+
+/** Open (or close) the keypad under `button`, writing into its tab's inputs. */
+export function toggleKeypad(button) {
+  if (opener === button) return closeKeypad({focus: true});
+  closeKeypad();
+  if (!popover) {
+    popover = el('div', {class: 'keypad-popover', role: 'dialog'});
+    popover.hidden = true;
+    document.body.append(popover);
+    document.addEventListener('keydown', (e) => e.key === 'Escape' && closeKeypad({focus: true}));
+    document.addEventListener('pointerdown', (e) => {
+      if (!popover.hidden && !popover.contains(e.target) && !opener?.contains(e.target)) closeKeypad();
+    });
+  }
+  const scope = document.getElementById(button.dataset.keypadScope);
+  const grid = el('div', {class: 'keypad'});
+  buildKeypad(grid, () => targetIn(scope));
+  fill(popover, grid);
+  popover.setAttribute('aria-label', t('keypad.title'));
+  popover.hidden = false;
+  opener = button;
+  button.setAttribute('aria-expanded', 'true');
+  // Beside the inputs panel, so the field being typed in stays visible; kept inside the window.
+  const r = button.getBoundingClientRect(), panel = button.closest('.panel')?.getBoundingClientRect() ?? r;
+  const w = popover.offsetWidth, h = popover.offsetHeight;
+  const beside = panel.right + 12 + w <= window.innerWidth - 12;
+  popover.style.left = `${beside ? panel.right + 12 : Math.max(12, Math.min(r.left, window.innerWidth - w - 12))}px`;
+  popover.style.top = `${Math.max(12, Math.min(beside ? r.top : r.bottom + 8, window.innerHeight - h - 12))}px`;
+  targetIn(scope)?.focus();
+}

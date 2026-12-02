@@ -55,6 +55,7 @@ export function renderInputs() {
     fill(grid, ...matrix.flatMap((row, i) =>
       row.map((cell, j) => el('input', {
         value: cell,
+        'data-math': '',
         'aria-label': t('mx.cellAria', {name: upper, row: i + 1, col: j + 1}),
         maxLength: 60,
         oninput: (e) => {
