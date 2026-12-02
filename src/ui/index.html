@@ -41,38 +41,47 @@
 
 <!-- Every workspace has the same three glass panels: inputs | main view | steps. -->
 <main>
-  <section id="ws-functions" class="workspace" hidden>
+  <section id="ws-functions" class="workspace" data-mode="2d" hidden>
     <div class="panel inputs">
       <div class="panel-head"><h2 class="panel-title" data-i18n="tab.functions"></h2>
         <button type="button" class="keypad-toggle" data-keypad-scope="ws-functions" aria-expanded="false" aria-haspopup="dialog" data-i18n-aria="keypad.open" data-i18n-title="keypad.title">√α</button></div>
-      <div id="fnCurves" class="curves"></div>
-      <button id="fnAddCurve" class="add-curve" type="button"><span data-i18n="fn.curves.add"></span><span id="fnCurveCount" class="count"></span></button>
-      <p id="fnOperationFor" class="field-label"></p>
-      <select id="fnOperation" data-i18n-aria="fn.operation">
+      <div id="fnCurves" class="curves only-2d"></div>
+      <button id="fnAddCurve" class="add-curve only-2d" type="button"><span data-i18n="fn.curves.add"></span><span id="fnCurveCount" class="count"></span></button>
+      <!-- 3D graph: z = f(x, y) -->
+      <label class="field only-3d"><span class="field-label" data-i18n="fn3d.label"></span><input id="fn3dExpr" class="expr" data-math autocomplete="off" spellcheck="false" maxlength="600"></label>
+      <div id="fn3dPreview" class="math-preview only-3d" aria-hidden="true"></div>
+      <div class="field only-3d"><span class="field-label" data-i18n="fn3d.range"></span>
+        <div class="row nowrap"><span class="muted range-sign">±</span><input id="fn3dRange" inputmode="decimal" data-math data-i18n-aria="fn3d.range"></div></div>
+      <p id="fnOperationFor" class="field-label only-2d"></p>
+      <select id="fnOperation" class="only-2d" data-i18n-aria="fn.operation">
         <option value="evaluate" data-i18n="fn.op.evaluate"></option>
         <option value="derivative" data-i18n="fn.op.derivative"></option>
         <option value="antiderivative" data-i18n="fn.op.antiderivative"></option>
         <option value="integral" data-i18n="fn.op.integral"></option>
         <option value="limit" data-i18n="fn.op.limit"></option>
       </select>
-      <div class="row" data-for="evaluate derivative"><label class="inline">x =<input id="fnX" data-math inputmode="decimal"></label></div>
-      <div class="row" data-for="integral"><label class="inline"><span data-i18n="fn.from"></span><input id="fnA" data-math inputmode="decimal"></label><label class="inline"><span data-i18n="fn.to"></span><input id="fnB" data-math inputmode="decimal"></label></div>
-      <div class="row" data-for="limit">
+      <div class="row only-2d" data-for="evaluate derivative"><label class="inline">x =<input id="fnX" data-math inputmode="decimal"></label></div>
+      <div class="row only-2d" data-for="integral"><label class="inline"><span data-i18n="fn.from"></span><input id="fnA" data-math inputmode="decimal"></label><label class="inline"><span data-i18n="fn.to"></span><input id="fnB" data-math inputmode="decimal"></label></div>
+      <div class="row only-2d" data-for="limit">
         <label class="inline">x →<input id="fnPoint" data-math data-i18n-placeholder="fn.pointPlaceholder"></label>
         <select id="fnDirection" data-i18n-aria="fn.side"><option value="both" data-i18n="fn.both"></option><option value="left" data-i18n="fn.left"></option><option value="right" data-i18n="fn.right"></option></select>
       </div>
       <div class="field"><span class="field-label" data-i18n="fn.angle"></span>
         <select id="fnAngle" class="as-segments"><option value="rad" data-i18n="fn.rad"></option><option value="deg" data-i18n="fn.deg"></option></select></div>
-      <label class="switch-row"><span data-i18n="fn.intersect.show"></span><input id="fnIntersectShow" class="switch" type="checkbox"></label>
-      <div class="field" id="fnIntersectRange"><span class="field-label" data-i18n="fn.range"></span>
+      <label class="switch-row only-2d"><span data-i18n="fn.intersect.show"></span><input id="fnIntersectShow" class="switch" type="checkbox"></label>
+      <div class="field only-2d" id="fnIntersectRange"><span class="field-label" data-i18n="fn.range"></span>
         <div class="row nowrap"><input id="fnIntersectFrom" data-math inputmode="decimal" data-i18n-aria="fn.intersect.from"><span class="muted" data-i18n="fn.until"></span><input id="fnIntersectTo" data-math inputmode="decimal" data-i18n-aria="fn.intersect.to"></div></div>
-      <p class="hint" data-i18n="fn.hint"></p>
+      <p class="hint only-2d" data-i18n="fn.hint"></p>
+      <p class="hint only-3d" data-i18n="fn3d.hint"></p>
     </div>
     <div class="panel main graph">
       <div class="panel-head"><h2 class="panel-title" data-i18n="panel.graph"></h2>
+        <div id="fnMode" class="segments mode-switch" role="group" data-i18n-aria="fn3d.modeAria">
+          <button type="button" data-mode="2d" aria-pressed="true">2D</button><button type="button" data-mode="3d" aria-pressed="false">3D</button>
+        </div>
         <span class="tools"><button id="zoomOut" type="button" data-i18n-aria="graph.zoomOut">−</button><button id="zoomIn" type="button" data-i18n-aria="graph.zoomIn">+</button><button id="resetView" type="button" data-i18n-aria="graph.reset">⟲</button></span></div>
-      <div class="stage"><canvas id="graph" data-i18n-aria="graph.aria"></canvas><p id="graphMessage" class="graph-message" aria-live="polite" hidden></p></div>
-      <ul id="graphLegend" class="legend" data-i18n-aria="graph.legend"></ul>
+      <div class="stage"><canvas id="graph" class="only-2d" data-i18n-aria="graph.aria"></canvas><canvas id="graph3d" class="only-3d" data-i18n-aria="fn3d.aria"></canvas><p id="graphMessage" class="graph-message" aria-live="polite" hidden></p></div>
+      <ul id="graphLegend" class="legend only-2d" data-i18n-aria="graph.legend"></ul>
       <div id="fnResult" class="cards" aria-live="polite"></div>
     </div>
     <div class="panel steps-panel">

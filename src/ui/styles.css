@@ -206,6 +206,14 @@ table.matrix.big td { padding: 6px 18px; font-size: 30px; }
 .add-curve .count { color: var(--muted); font-size: 13px; font-weight: 400; }
 [data-for] { margin: -4px 0 0; }
 
+/* ---------- Functions: 2D curves or 3D surface (section[data-mode]) */
+#ws-functions[data-mode="2d"] .only-3d, #ws-functions[data-mode="3d"] .only-2d { display: none !important; }
+.graph .stage canvas#graph3d { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.graph .stage canvas#graph3d:active { cursor: grabbing; }
+.mode-switch { margin-left: auto; }
+.range-sign { font-size: 20px; padding: 0 2px; }
+.mode-switch button { flex: none; min-width: 48px; padding: 5px 12px; }
+
 /* ---------- Algebra: formula keypad */
 .keypad { display: grid; gap: 6px; }
 .keypad-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }

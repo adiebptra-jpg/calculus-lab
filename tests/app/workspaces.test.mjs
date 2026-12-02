@@ -1,6 +1,6 @@
 // Controllers used by the UI. Needs the npm dependencies (mathjs, nerdamer).
 import assert from 'node:assert/strict';
-import {runFunctions, validateFunction, plotFunction, plotCurves, runIntersections, tidy} from '../../src/app/workspaces/functions.js';
+import {runFunctions, validateFunction, plotFunction, plotCurves, runIntersections, plotSurface, tidy} from '../../src/app/workspaces/functions.js';
 import {runAlgebra, validateAlgebra} from '../../src/app/workspaces/algebra.js';
 import {runMatrix, resizeMatrix} from '../../src/app/workspaces/matrix.js';
 import {runTrig} from '../../src/app/workspaces/trig.js';
@@ -126,4 +126,20 @@ assert.ok(plotted.curves[1].reason);
 // Triangles carry numbers for the drawing.
 assert.equal(runTrig({caseId: 'sss', angleUnit: 'deg', raw: {a: '3', b: '4', c: '5'}}).solutions[0].triangle.C, 90);
 
-console.log('PASS: workspace controllers — exact evaluate/limit/integral, unresolved oscillation, safe errors, algebra, matrices, triangles in both units.');
+// 3D graph: z = f(x, y) through the real engine.
+const surf = (expression, range = '3', angle = 'rad') => plotSurface(fn({surface: {expression, range}, angle}));
+let s3 = surf('sin(x)*cos(y)');
+assert.equal(s3.ok, true);
+assert.equal(s3.sample.valid, 41 * 41);
+assert.ok(Math.abs(s3.sample.zMax - 1) < 0.05 && Math.abs(s3.sample.zMin + 1) < 0.05);
+assert.equal(surf('z = x^2 + y^2').ok, true, 'z = … is accepted');
+assert.equal(surf('x^2 + y^2', '2').sample.zMax, 8);
+assert.equal(surf('x^2+y^2+z^2=9').error.key, 'fn3d.explicit', 'implicit surfaces are refused with a message');
+assert.equal(surf('').error.key, 'fn3d.empty');
+assert.equal(surf('x', '0').error.key, 'fn3d.rangeError');
+assert.equal(surf('sqrt(-1 - x^2)').error.key, 'fn3d.nothing');
+assert.ok(say(surf('sinn(x)').error).includes('sinn'), 'unknown functions are named');
+assert.ok(surf('log(x*y)').sample.valid < 41 * 41, 'holes where the surface is undefined');
+assert.ok(Math.abs(surf('sin(x)', '90', 'deg').sample.zMax - 1) < 1e-9, 'degrees are honoured');
+
+console.log('PASS: workspace controllers — exact evaluate/limit/integral, unresolved oscillation, safe errors, algebra, matrices, triangles in both units, 3D surfaces.');

@@ -5,6 +5,7 @@ import {scheduleSave} from '../save.js';
 import {runMatrix, resizeMatrix, MATRIX_OPERATIONS, NEEDS_B} from '../../app/workspaces/matrix.js';
 import {stepCard} from '../parts.js';
 import {pretty} from '../../app/format.js';
+import {coreMessage} from '../../app/i18n/core-messages.js';
 
 const ws = () => app.state.project.workspaces.matrix;
 
@@ -37,10 +38,14 @@ export function rerender() {
       el('p', {class: 'hint', textContent: t(r.note)}),
     ),
   );
-  const note = t('mx.stepsNote');
-  fill($('mxSteps'),
-    ...r.steps.map((s, i) => stepCard(i + 1, s.title, s.detail ? pretty(s.detail) : '', i === 0 && note ? note : '', s.matrix ? bracket(s.matrix) : null)),
-  );
+  // Engine steps are English; t({core}) translates the known sentences and keeps the maths as is.
+  // A translated sentence is an explanation (grey note); anything else is maths (accent formula).
+  const isSentence = (text) => coreMessage(text).key !== 'core.raw';
+  fill($('mxSteps'), ...r.steps.map((s, i) => {
+    const detail = s.detail ? t({core: s.detail}) : '';
+    const sentence = s.detail && isSentence(s.detail);
+    return stepCard(i + 1, pretty(t({core: s.title})), sentence ? '' : pretty(detail), sentence ? detail : '', s.matrix ? bracket(s.matrix) : null);
+  }));
 }
 
 export function renderInputs() {

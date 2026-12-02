@@ -5,6 +5,10 @@ import {app, $, el, fill, t, errorBox, debounce} from '../context.js';
 import {resultCard, stepCard, subscript} from '../parts.js';
 import {pretty, roundNumbers} from '../../app/format.js';
 import {bindPreview} from '../math-view.js';
+import {calculateSurface, renderSurfaceResult, drawSurface, fillSurfaceInputs, wireSurface} from '../surface-view.js';
+
+const is3d = () => ws().mode === '3d';
+let surface = null; // zoom / reset for the 3D view, set in wire()
 import {scheduleSave} from '../save.js';
 import {runFunctions, plotCurves, validateCurve, runIntersections, MAX_CURVES} from '../../app/workspaces/functions.js';
 import {samplePolylines, viewBounds, toScreen, gridTicks} from '../../app/graph.js';
@@ -22,6 +26,7 @@ function update(change) {
 
 // ---------------------------------------------------------------- calculate
 export function calculate() {
+  if (is3d()) return calculateSurface();
   app.results.functions = runFunctions(ws());
   calculateIntersections();
 }
@@ -34,6 +39,7 @@ function calculateIntersections() {
 const calculateSoon = debounce(calculate, 400);
 
 export function rerender() {
+  if (is3d()) return renderSurfaceResult();
   renderResult();
 }
 
@@ -153,6 +159,7 @@ function updateOperationFields() {
 
 // ---------------------------------------------------------------- graph
 export function draw() {
+  if (is3d()) return drawSurface();
   const canvas = $('graph');
   const width = canvas.clientWidth, height = canvas.clientHeight;
   if (!width || !height || !app.state) return;
@@ -254,6 +261,15 @@ export function fillInputs() {
   $('fnIntersectTo').value = f.intersections.to;
   renderCurves();
   updateOperationFields();
+  fillSurfaceInputs();
+  showMode();
+}
+
+/** 2D curves or 3D surface: the section's data-mode switches which inputs and canvas show (CSS). */
+function showMode() {
+  const mode = ws().mode;
+  $('ws-functions').dataset.mode = mode;
+  for (const b of document.querySelectorAll('#fnMode [data-mode]')) b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
 }
 
 export function relabel() {
@@ -281,10 +297,20 @@ export function wire() {
   for (const [id, key] of [['fnIntersectFrom', 'from'], ['fnIntersectTo', 'to']]) {
     $(id).addEventListener('input', (e) => { update((w) => ({...w, intersections: {...w.intersections, [key]: e.target.value}})); debounceIntersections(); });
   }
-  // Graph: buttons, drag to pan, wheel to zoom.
-  $('zoomIn').addEventListener('click', () => changeView((v) => ({...v, span: Math.max(1e-6, v.span / 1.5)})));
-  $('zoomOut').addEventListener('click', () => changeView((v) => ({...v, span: Math.min(1e6, v.span * 1.5)})));
-  $('resetView').addEventListener('click', () => changeView(() => ({cx: 0, cy: 0, span: 10})));
+  surface = wireSurface(update, debounce);
+  for (const b of document.querySelectorAll('#fnMode [data-mode]')) {
+    b.addEventListener('click', () => {
+      if (ws().mode === b.dataset.mode) return;
+      update((w) => ({...w, mode: b.dataset.mode}));
+      showMode();
+      calculate();
+      draw();
+    });
+  }
+  // Graph: buttons (2D: pan/zoom the plane; 3D: zoom/reset the camera), drag, wheel.
+  $('zoomIn').addEventListener('click', () => (is3d() ? surface.zoom(1.25) : changeView((v) => ({...v, span: Math.max(1e-6, v.span / 1.5)}))));
+  $('zoomOut').addEventListener('click', () => (is3d() ? surface.zoom(0.8) : changeView((v) => ({...v, span: Math.min(1e6, v.span * 1.5)}))));
+  $('resetView').addEventListener('click', () => (is3d() ? surface.reset() : changeView(() => ({cx: 0, cy: 0, span: 10}))));
   let drag = null;
   $('graph').addEventListener('pointerdown', (e) => { drag = {x: e.clientX, y: e.clientY, view: ws().view}; e.target.setPointerCapture(e.pointerId); });
   $('graph').addEventListener('pointermove', (e) => {

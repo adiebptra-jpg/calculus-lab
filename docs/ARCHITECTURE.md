@@ -26,7 +26,7 @@ Panah hanya boleh mengarah ke bawah. `core` tidak tahu ada `app`, `app` tidak ta
 |---|---|---|---|
 | `src/core/` | Semua matematika: rumus, kalkulus, aljabar, matriks, segitiga, vektor | mathjs, nerdamer, file lain di `core` | DOM, Electron, file, jaringan |
 | `src/storage/` | Skema & validasi format proyek | `core/version.js` | DOM, Electron, file |
-| `src/app/` | Mengubah state proyek menjadi hasil siap tampil; grafik → polyline; geometri segitiga (`triangle-diagram.js`); posisi menu melayang (`floating.js`); teks dua bahasa (`app/i18n`) | `core`, `storage` | DOM, Electron |
+| `src/app/` | Mengubah state proyek menjadi hasil siap tampil; grafik → polyline; geometri segitiga (`triangle-diagram.js`); posisi menu melayang (`floating.js`); geometri grafik 3D (`surface.js`); susunan rumus (`math-layout.js`); teks dua bahasa (`app/i18n`) | `core`, `storage` | DOM, Electron |
 | `src/ui/` | Tampilan, dipecah per tanggung jawab (lihat di bawah) | `app`, `storage`, `window.calculusLab` | `innerHTML`, akses file langsung |
 | `electron/` | Jendela, menu, dialog, baca/tulis file; tampilan jendela (`window-look.js`: Acrylic di Windows 11 22H2+, latar cat sendiri di versi lain; bilah judul bawaan Windows disembunyikan dan diganti tiga tombol bulat di toolbar) | Node, Electron, `storage`, `core/version.js` | menghitung matematika |
 | `src/friday/` | Dicadangkan, belum aktif | — | — |
@@ -45,6 +45,7 @@ Panah hanya boleh mengarah ke bawah. `core` tidak tahu ada `app`, `app` tidak ta
 | `file-menu.js` | Menu melayang ala AssistiveTouch, termasuk pilihan latar (Desktop / Calculus Lab) |
 | `look.js` | Tema Siang/Malam, latar jendela, dan tombol kaca ☀/☾ di toolbar |
 | `parts.js` | Komponen bersama sesuai Figma: kartu hasil, kartu langkah, tombol segmen, papan rumus (di Aljabar langsung, di tab lain lewat tombol √α) |
+| `surface-view.js` | Grafik 3D di tab Fungsi: menggambar permukaan z = f(x, y) di canvas, putar dengan seret, zoom dengan roda. Geometrinya di `src/app/surface.js` (murni, dites) |
 | `math-view.js` | Menggambar rumus bertumpuk (pecahan, pangkat, akar) dari `src/app/math-layout.js`; dipakai untuk pratinjau saat mengetik dan hasil Aljabar |
 | `fonts/` | Inter (SIL OFL 1.1), dibundel agar tampilan sama di semua komputer |
 

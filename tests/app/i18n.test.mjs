@@ -42,9 +42,7 @@ const reachable = [
   'src/core/analysis/domain.js', 'src/core/analysis/intersections.js',
 ];
 // Caught inside the engine and never shown to the user.
-// Step-by-step explanations stay in English for now (shown with a note).
-const stepTexts = new Set(['Only candidates with A + B < 180° form a triangle. SSA may have zero, one or two solutions.', 'The steps below use degrees; the final angles are shown in radians.']);
-const internal = new Set([...stepTexts, 'Keep real-root conventions.', 'Keep numerical integration.', 'Unresolved exact value.', 'Unresolved integral.', 'Symbolic value disagrees with numerical value.', 'Use the numerical differentiability check.']);
+const internal = new Set(['Keep real-root conventions.', 'Keep numerical integration.', 'Unresolved exact value.', 'Unresolved integral.', 'Symbolic value disagrees with numerical value.', 'Use the numerical differentiability check.']);
 // Messages built by concatenation: give an example ending.
 const endings = {'Unknown function: ': 'sinn', 'Unknown symbol: ': 'x2', 'Use an equation such as ': 'x^2+y^2=9.', 'The expression does not contain ': 'h. Choose a matching variable.'};
 let checked = 0;
@@ -70,6 +68,11 @@ for (const text of [
   'Rank(A) = 1, the number of pivot rows. Entries below each pivot are zero.',
   'Multiplied from left to right in the displayed order. Each stage uses a row of the previous product dotted with a column of the next matrix. The final result is 2 × 2.',
   'Invalid project (name): must not be empty',
+  // Matrix and triangle steps (Tahap 2: translated, the maths stays as it is)
+  'Start with A', 'Start with C', 'Calculate row 2', 'Result of A × B', 'A × B · row 1', 'Multiply A × B',
+  'Multiply A × B by C on the right: (2 × 3) × (3 × 2) gives 2 × 2.',
+  '3 rows × 3 columns. All arithmetic below uses exact fractions.', '2 rows × 4 columns. All arithmetic uses exact fractions.', '2 rows × 2 columns.',
+  'Eliminate the entry in column 1.', 'Find side a', 'Find angle C',
   'Start with the expression', 'Distribute products', 'Combine over a common denominator', 'Expand and collect like terms', 'Cancel common factors where allowed',
   'f1 / f3: the polynomial expressions coincide on their shared domain within this range; intersections are not isolated.',
   'f2 / f4: equal values span consecutive samples. The curves may overlap on intervals; those samples are not listed as isolated intersections.',

@@ -1,11 +1,11 @@
-# Format proyek Calculus Lab, versi 2
+# Format proyek Calculus Lab, versi 3
 
 Satu proyek = satu file JSON (UTF-8, maksimal 2 MB). Format ini dirancang supaya **Arc Lab bisa mengimpornya nanti** (PRD DATA-04). Validatornya ada di `src/storage/schema.js`.
 
 ```json
 {
   "format": "calculus-lab.project",
-  "formatVersion": 2,
+  "formatVersion": 3,
   "id": "3f2c…-uuid",
   "name": "Latihan limit",
   "createdAt": "2026-11-30T05:00:00.000Z",
@@ -24,7 +24,10 @@ Satu proyek = satu file JSON (UTF-8, maksimal 2 MB). Format ini dirancang supaya
       "angle": "rad",
       "inputs": {"x": "1", "a": "0", "b": "2", "point": "2", "direction": "both"},
       "view": {"cx": 0, "cy": 0, "span": 10},
-      "intersections": {"show": true, "from": "-5", "to": "5"}
+      "intersections": {"show": true, "from": "-5", "to": "5"},
+      "mode": "2d",
+      "surface": {"expression": "sin(x)*cos(y)", "range": "3"},
+      "camera": {"yaw": -0.65, "pitch": 0.55, "zoom": 1}
     },
     "algebra": {"expression": "(x^2 - 4)/(x - 2)"},
     "matrix": {"operation": "determinant", "a": [["1","2"],["3","4"]], "b": [["1","0"],["0","1"]]},
@@ -44,6 +47,9 @@ Satu proyek = satu file JSON (UTF-8, maksimal 2 MB). Format ini dirancang supaya
 | ekspresi | maksimal 600 karakter |
 | `functions.curves` | 1–6 fungsi (f1…f6). `min`/`max` adalah domain opsional; kosong berarti tak terbatas |
 | `functions.active` | Nomor fungsi yang dipakai untuk operasi (0 = f1) |
+| `functions.mode` | `2d` (kurva) atau `3d` (permukaan) |
+| `functions.surface` | Grafik 3D: `expression` adalah z = f(x, y); `range` adalah batas x dan y (−r sampai r) |
+| `functions.camera` | Sudut pandang 3D: `yaw` bebas (radian), `pitch` −1,6 sampai 1,6, `zoom` 0,2 sampai 5 |
 | input pendek | maksimal 120 karakter |
 | matriks | 1–8 × 1–8, sel maksimal 60 karakter |
 | `notes` | maksimal 20.000 karakter |
@@ -70,8 +76,9 @@ Penulisan bersifat atomik: data ditulis ke file sementara dulu, lalu di-*rename*
 |---|---|---|
 | 1 | Format awal: Functions punya satu `expression` | — |
 | 2 | Functions punya `curves` (hingga 6), `active`, dan `intersections` | `expression` menjadi `curves[0]` (f1); `active` = 0; titik potong mati, rentang −5 sampai 5 |
+| 3 | Functions punya grafik 3D: `mode`, `surface`, `camera` | `mode` = `2d` (tampilan lama tetap); permukaan contoh sin(x)·cos(y) dengan rentang 3; kamera bawaan |
 
 File versi lama dibuka otomatis dan disimpan kembali sebagai versi terbaru.
 
 ## Mengubah format
-Naikkan `FORMAT_VERSION`, lalu tambahkan langkah migrasi `n → n+1` di `parseProject`. Jangan hapus kemampuan membaca versi lama.
+Naikkan `FORMAT_VERSION`, lalu tambahkan langkah migrasi `n → n+1` di `migrate()` (dipanggil `parseProject`). Jangan hapus kemampuan membaca versi lama.

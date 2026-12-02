@@ -39,8 +39,7 @@ function renderResult() {
   for (const k of ['a', 'b', 'c']) if (!known.includes(k)) cards.push(resultCard(t('tr.sideField', {name: k}), `≈ ${roundNumbers(s.sides[k])}`));
   for (const k of ['A', 'B', 'C']) if (!known.includes(k)) cards.push(resultCard(t('tr.angleName', {name: k}), `≈ ${roundNumbers(s.angles[k])}${unit}`));
   fill(box, ...cards);
-  const note = t('mx.stepsNote');
-  fill($('trSteps'), ...s.steps.map((st, i) => stepCard(i + 1, st.title, latexToText(st.latex), [i === 0 ? note : '', st.note ?? ''].filter(Boolean).join(' '))));
+  fill($('trSteps'), ...s.steps.map((st, i) => stepCard(i + 1, t({core: st.title}), latexToText(st.latex), st.note ? t({core: st.note}) : '')));
 }
 
 /** The triangle drawn to scale. */

@@ -10,6 +10,7 @@ import {
   parseDomain, restrictCurve, findIntersections,
 } from '../../core/index.js';
 import {msg, fromCore} from '../i18n/index.js';
+import {parseRange, sampleSurface} from '../surface.js';
 
 export const MAX_CURVES = 6;
 
@@ -192,6 +193,27 @@ export function runIntersections(state) {
       summary: msg(r.sampled ? 'fn.intersect.summarySampled' : 'fn.intersect.summaryPolynomial', {count: r.points.length + (r.truncated ? '+' : ''), from: fmt(from), to: fmt(to)}),
       skipped: skipped.map((i) => `f${i + 1}`),
     };
+  } catch (e) {
+    return {ok: false, error: toMessage(e)};
+  }
+}
+
+/**
+ * 3D graph: z = f(x, y) sampled over [−r, r]². The engine reads the surface
+ * as a 3D input; only explicit surfaces are drawn (implicit ones such as
+ * x² + y² + z² = 9 need a different method and are refused with a message).
+ */
+export function plotSurface(state) {
+  const {expression, range} = state.surface;
+  if (!expression.trim()) return {ok: false, error: msg('fn3d.empty')};
+  const r = parseRange(range);
+  if (r === null) return {ok: false, error: msg('fn3d.rangeError')};
+  try {
+    const model = parseInput(expression, 3, state.angle);
+    if (model.kind !== 'explicit') return {ok: false, error: msg('fn3d.explicit')};
+    const sample = sampleSurface((x, y) => model.formula.eval(x, y), r);
+    if (!sample.valid) return {ok: false, error: msg('fn3d.nothing')};
+    return {ok: true, sample};
   } catch (e) {
     return {ok: false, error: toMessage(e)};
   }

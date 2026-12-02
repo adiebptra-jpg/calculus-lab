@@ -87,3 +87,17 @@ export function pretty(source) {
     .replace(/([\w)²³⁰-⁹])\s*-\s*/g, '$1 − ')
     .replace(/\)\s*\/\s*\(/g, ') / (');
 }
+
+/**
+ * A number for a result card: 4 decimals in the everyday range, powers of ten
+ * outside it (3.05 · 10⁻⁸), and 0 for values that are zero up to rounding noise.
+ */
+export function formatNumber(value, digits = 4) {
+  if (!Number.isFinite(value)) return String(value);
+  const a = Math.abs(value);
+  if (a < 1e-12) return '0';
+  if (a >= 1e-3 && a < 1e6) return pretty(String(Number(value.toFixed(digits))));
+  const [mantissa, exponent] = value.toExponential(2).split('e');
+  const sup = [...String(Number(exponent))].map((c) => SUPERSCRIPT[c]).join('');
+  return `${pretty(String(Number(mantissa)))} · 10${sup}`;
+}

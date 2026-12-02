@@ -3,7 +3,7 @@
 // docs/PROJECT-FORMAT.md. Arc Lab will import exactly this format (DATA-04).
 
 export const FORMAT = 'calculus-lab.project';
-export const FORMAT_VERSION = 2; // v2: Functions holds up to 6 curves + intersections
+export const FORMAT_VERSION = 3; // v2: up to 6 curves + intersections; v3: 3D graph (mode, surface, camera)
 
 export const LIMITS = Object.freeze({
   fileBytes: 2 * 1024 * 1024, // a single project file, import included
@@ -46,6 +46,15 @@ function exactKeys(obj, keys, path) {
   for (const k of keys) if (!(k in obj)) fail(path, `missing field "${k}"`);
 }
 
+/** 3D graph settings of the Functions workspace (format v3). */
+export function defaultSurface() {
+  return {
+    mode: '2d',
+    surface: {expression: 'sin(x)*cos(y)', range: '3'},
+    camera: {yaw: -0.65, pitch: 0.55, zoom: 1},
+  };
+}
+
 export function defaultWorkspaces() {
   return {
     functions: {
@@ -56,6 +65,7 @@ export function defaultWorkspaces() {
       inputs: {x: '1', a: '0', b: '2', point: '2', direction: 'both'},
       view: {cx: 0, cy: 0, span: 10},
       intersections: {show: false, from: '-5', to: '5'},
+      ...defaultSurface(),
     },
     algebra: {expression: '(x^2 - 4)/(x - 2)'},
     matrix: {operation: 'determinant', a: [['1', '2'], ['3', '4']], b: [['1', '0'], ['0', '1']]},
@@ -76,7 +86,7 @@ function validateMatrix(m, path) {
 function validateWorkspaces(w) {
   exactKeys(w, WORKSPACES, 'workspaces');
   const f = w.functions;
-  exactKeys(f, ['curves', 'active', 'operation', 'angle', 'inputs', 'view', 'intersections'], 'functions');
+  exactKeys(f, ['curves', 'active', 'operation', 'angle', 'inputs', 'view', 'intersections', 'mode', 'surface', 'camera'], 'functions');
   if (!Array.isArray(f.curves) || f.curves.length < 1 || f.curves.length > LIMITS.curves) fail('functions.curves', `expected 1–${LIMITS.curves} curves`);
   f.curves.forEach((c, i) => {
     exactKeys(c, ['expression', 'min', 'max'], `functions.curves[${i}]`);
@@ -98,6 +108,15 @@ function validateWorkspaces(w) {
   finite(f.view.cx, 'functions.view.cx');
   finite(f.view.cy, 'functions.view.cy');
   if (finite(f.view.span, 'functions.view.span') <= 0) fail('functions.view.span', 'must be positive');
+  oneOf(f.mode, ['2d', '3d'], 'functions.mode');
+  exactKeys(f.surface, ['expression', 'range'], 'functions.surface');
+  text(f.surface.expression, LIMITS.expression, 'functions.surface.expression');
+  text(f.surface.range, LIMITS.field, 'functions.surface.range');
+  exactKeys(f.camera, ['yaw', 'pitch', 'zoom'], 'functions.camera');
+  finite(f.camera.yaw, 'functions.camera.yaw');
+  if (Math.abs(finite(f.camera.pitch, 'functions.camera.pitch')) > 1.6) fail('functions.camera.pitch', 'expected −1.6 to 1.6 radians');
+  const zoom = finite(f.camera.zoom, 'functions.camera.zoom');
+  if (zoom < 0.2 || zoom > 5) fail('functions.camera.zoom', 'expected 0.2 to 5');
 
   exactKeys(w.algebra, ['expression'], 'algebra');
   text(w.algebra.expression, LIMITS.expression, 'algebra.expression');
@@ -127,7 +146,7 @@ function rejectDangerousKeys(value, depth = 0) {
   }
 }
 
-/** Throws a readable error if `project` is not a valid version-1 project. */
+/** Throws a readable error if `project` is not a valid project of the current format. */
 export function validateProject(project) {
   rejectDangerousKeys(project);
   exactKeys(
@@ -184,6 +203,7 @@ export function parseProject(json) {
 /**
  * Upgrade older formats one step at a time. Never drops user input.
  * v1 → v2: the single Functions expression becomes curve f1.
+ * v2 → v3: Functions gains the 3D graph (mode, surface, camera); 2D is kept as it was.
  */
 export function migrate(data) {
   if (!isObject(data) || data.format !== FORMAT) return data; // validation reports it
@@ -201,6 +221,13 @@ export function migrate(data) {
           functions: {...rest, curves: [{expression, min: '', max: ''}], active: 0, intersections: {show: false, from: '-5', to: '5'}},
         },
       };
+    }
+  }
+  if (p.formatVersion === 2) {
+    rejectDangerousKeys(p);
+    const f = isObject(p.workspaces) && isObject(p.workspaces.functions) ? p.workspaces.functions : null;
+    if (f && !('mode' in f)) {
+      p = {...p, formatVersion: 3, workspaces: {...p.workspaces, functions: {...f, ...defaultSurface()}}};
     }
   }
   return p;

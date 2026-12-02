@@ -1,6 +1,6 @@
 // Display formatting: engine LaTeX steps become readable text; long decimals are shortened.
 import assert from 'node:assert/strict';
-import {latexToText, roundNumbers, tidy, pretty} from '../../src/app/format.js';
+import {latexToText, roundNumbers, tidy, pretty, formatNumber} from '../../src/app/format.js';
 
 assert.equal(tidy('x ^ 2 * y'), 'x^2·y');
 assert.equal(roundNumbers('a ≈ 7.68177939, b = 10, -0.913245'), 'a ≈ 7.6818, b = 10, -0.9132');
@@ -24,4 +24,9 @@ assert.equal(pretty('x^2 - 4 = (x - 2)(x + 2)'), 'x² − 4 = (x − 2)(x + 2)')
 assert.equal(pretty('-9'), '−9');
 assert.equal(pretty('det(A) = (-1)^0 * (2) * (-1) * (9/2) = -9'), 'det(A) = (−1)⁰·(2)·(−1)·(9/2) = −9');
 assert.equal(pretty('x^(-1) + 3/2'), 'x⁻¹ + 3/2');
-console.log('PASS: format — tidy, pretty, rounded decimals, LaTeX steps as readable text.');
+assert.equal(formatNumber(-0.99749498), '−0.9975');
+assert.equal(formatNumber(2), '2');
+assert.equal(formatNumber(3.0459e-8), '3.05 · 10⁻⁸');
+assert.equal(formatNumber(-1.5e9), '−1.5 · 10⁹');
+assert.equal(formatNumber(1e-15), '0');
+console.log('PASS: format — tidy, pretty, numbers, rounded decimals, LaTeX steps as readable text.');
