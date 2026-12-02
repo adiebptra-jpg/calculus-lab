@@ -7,6 +7,8 @@ contextBridge.exposeInMainWorld('calculusLab', {
   info: () => ipcRenderer.invoke('app:info'),
   // Theme ('day' | 'night') and backdrop ('desktop' | 'app'); checked again in main.
   setLook: (look) => ipcRenderer.invoke('window:look', look),
+  // Custom title-bar buttons: 'close' | 'minimize' | 'maximize'; checked again in main.
+  windowControl: (action) => ipcRenderer.invoke('window:control', action),
   projects: {
     list: () => ipcRenderer.invoke('projects:list'),
     load: (id) => ipcRenderer.invoke('projects:load', id),

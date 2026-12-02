@@ -28,7 +28,7 @@ Panah hanya boleh mengarah ke bawah. `core` tidak tahu ada `app`, `app` tidak ta
 | `src/storage/` | Skema & validasi format proyek | `core/version.js` | DOM, Electron, file |
 | `src/app/` | Mengubah state proyek menjadi hasil siap tampil; grafik → polyline; geometri segitiga (`triangle-diagram.js`); posisi menu melayang (`floating.js`); teks dua bahasa (`app/i18n`) | `core`, `storage` | DOM, Electron |
 | `src/ui/` | Tampilan, dipecah per tanggung jawab (lihat di bawah) | `app`, `storage`, `window.calculusLab` | `innerHTML`, akses file langsung |
-| `electron/` | Jendela, menu, dialog, baca/tulis file; tampilan jendela (`window-look.js`: Acrylic di Windows 11 22H2+, latar cat sendiri di versi lain) | Node, Electron, `storage`, `core/version.js` | menghitung matematika |
+| `electron/` | Jendela, menu, dialog, baca/tulis file; tampilan jendela (`window-look.js`: Acrylic di Windows 11 22H2+, latar cat sendiri di versi lain; bilah judul bawaan Windows disembunyikan dan diganti tiga tombol bulat di toolbar) | Node, Electron, `storage`, `core/version.js` | menghitung matematika |
 | `src/friday/` | Dicadangkan, belum aktif | — | — |
 
 `tests/architecture.test.mjs` memeriksa aturan-aturan ini secara otomatis. Kalau ada yang melanggar, `npm test` gagal.
@@ -52,7 +52,7 @@ Setiap tab memakai tiga panel kaca yang sama: input | tampilan utama | langkah p
 ## Kenapa disusun begini
 - **Redesign tidak menyentuh matematika.** Saat UI Figma masuk, cukup `src/ui/` yang diganti. `core` dan `app` tetap.
 - **Matematika bisa dites tanpa membuka aplikasi.** Semua yang ada di `core` dan `app` bisa dites dengan `node`.
-- **Keamanan berlapis.** UI berjalan di sandbox tanpa Node. Satu-satunya pintu ke sistem adalah 11 fungsi di `preload.cjs`, dan setiap argumen diperiksa ulang di `main.js`. Ini sama seperti pintu gedung yang punya satu meja resepsionis.
+- **Keamanan berlapis.** UI berjalan di sandbox tanpa Node. Satu-satunya pintu ke sistem adalah 12 fungsi di `preload.cjs`, dan setiap argumen diperiksa ulang di `main.js`. Ini sama seperti pintu gedung yang punya satu meja resepsionis.
 - **Arc Lab nanti tinggal membaca format proyek** yang dijelaskan di `PROJECT-FORMAT.md`.
 
 ## Alur satu perhitungan (contoh: limit)

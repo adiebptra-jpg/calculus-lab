@@ -1,6 +1,6 @@
 // Window look: acrylic only where Windows supports it, and only known values pass.
 import assert from 'node:assert/strict';
-import {acrylicSupported, normaliseLook, windowLook} from '../../electron/window-look.js';
+import {acrylicSupported, normaliseLook, windowLook, isWindowAction, customFrame} from '../../electron/window-look.js';
 
 // 1. Acrylic needs Windows 11 22H2 (build 22621) or newer.
 assert.equal(acrylicSupported('win32', '10.0.22631'), true);
@@ -29,4 +29,11 @@ const old = windowLook({theme: 'night', backdrop: 'desktop'}, false);
 assert.equal(old.acrylic, false, 'older Windows falls back to the painted backdrop');
 assert.equal(old.material, 'none');
 
-console.log('PASS: window look — acrylic on Windows 11 22H2+, painted fallback, only known values.');
+// 4. Title-bar buttons: only three known actions; custom frame on Windows only.
+for (const a of ['close', 'minimize', 'maximize']) assert.equal(isWindowAction(a), true);
+for (const a of ['fullscreen', 'devtools', '', null, {}, 'close ']) assert.equal(isWindowAction(a), false);
+assert.equal(customFrame('win32'), true);
+assert.equal(customFrame('darwin'), false, 'macOS keeps its own traffic lights');
+assert.equal(customFrame('linux'), false);
+
+console.log('PASS: window look — acrylic on Windows 11 22H2+, painted fallback, only known values, three title-bar actions.');

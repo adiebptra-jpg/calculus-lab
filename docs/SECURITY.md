@@ -13,7 +13,7 @@ Calculus Lab menyimpan data belajar berisiko rendah: rumus, grafik, dan catatan.
 | File impor yang dimanipulasi | Batas 2 MB (dicek sebelum dibaca); skema ketat; `__proto__` ditolak; impor selalu jadi proyek baru | `storage/schema.js`, `electron/main.js`, `electron/storage/file-store.js` | `tests/storage/*.test.mjs` |
 | ID proyek dipakai untuk menembus folder (`../`) | ID hanya `a-z 0-9 -`, dicek di UI, IPC, dan file-store | `electron/main.js`, `file-store.js` | `file-store.test.mjs` |
 | Script jahat di tampilan (XSS) | Tanpa `innerHTML`; CSP `script-src 'self'` tanpa inline/eval | `src/ui/*`, `src/ui/index.html` | `tests/architecture.test.mjs` |
-| UI dipakai untuk menjangkau sistem | `contextIsolation`, `sandbox`, tanpa `nodeIntegration`; preload hanya membuka 11 fungsi (`setLook` hanya menerima tema dan latar yang dikenal); pemanggil IPC harus halaman kita sendiri | `electron/main.js`, `electron/preload.cjs` | `architecture.test.mjs` |
+| UI dipakai untuk menjangkau sistem | `contextIsolation`, `sandbox`, tanpa `nodeIntegration`; preload hanya membuka 12 fungsi (`setLook` hanya menerima tema dan latar yang dikenal; `windowControl` hanya tutup, kecilkan, dan perbesar); pemanggil IPC harus halaman kita sendiri | `electron/main.js`, `electron/preload.cjs` | `architecture.test.mjs` |
 | Halaman lain atau jendela baru | Navigasi, redirect, webview, dan `window.open` ditolak | `electron/main.js` | `architecture.test.mjs` |
 | Izin perangkat (kamera, mikrofon, lokasi) | Semua permintaan dan pemeriksaan izin ditolak | `electron/main.js` | `architecture.test.mjs` |
 | Dua aplikasi menulis file yang sama | Kunci satu instance; penjaga revisi saat simpan | `electron/main.js`, `file-store.js` | `file-store.test.mjs` |

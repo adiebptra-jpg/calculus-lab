@@ -47,7 +47,7 @@ for (const guard of ['requestSingleInstanceLock', 'setPermissionRequestHandler',
 // 6. The preload bridge stays small: exactly these functions reach the UI.
 const preload = await readFile('electron/preload.cjs', 'utf8');
 const exposed = [...preload.matchAll(/^\s+(\w+): \(/gm)].map((m) => m[1]).sort();
-assert.deepEqual(exposed, ['create', 'exportFile', 'flushed', 'importFile', 'info', 'list', 'load', 'onFlushRequest', 'remove', 'save', 'setLook'].sort(), 'preload API changed: update this test and docs/SECURITY.md on purpose');
+assert.deepEqual(exposed, ['create', 'exportFile', 'flushed', 'importFile', 'info', 'list', 'load', 'onFlushRequest', 'remove', 'save', 'setLook', 'windowControl'].sort(), 'preload API changed: update this test and docs/SECURITY.md on purpose');
 // 7. Every workspace view offers the same interface, and no UI file grows into a monolith again.
 for (const f of await files('src/ui/views')) {
   const s = await readFile(f, 'utf8');

@@ -7,7 +7,7 @@ import {dirname, join, resolve} from 'node:path';
 import {readFile, writeFile, stat} from 'node:fs/promises';
 import {release} from 'node:os';
 import {createFileStore} from './storage/file-store.js';
-import {acrylicSupported, windowLook} from './window-look.js';
+import {acrylicSupported, windowLook, isWindowAction, customFrame} from './window-look.js';
 import {createProject, validateProject, LIMITS} from '../src/storage/schema.js';
 import {ENGINE_VERSION} from '../src/core/version.js';
 
@@ -30,6 +30,8 @@ let allowClose = false;
 let closeTimer = null;
 // The blurred desktop behind the window needs Windows 11 22H2 or newer.
 const ACRYLIC = acrylicSupported(process.platform, release());
+// Windows: no native title bar; the UI draws its own buttons (see window:control).
+const CUSTOM_FRAME = customFrame(process.platform);
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -42,6 +44,8 @@ function createWindow() {
     // viewer's own choice through window:look as soon as it has loaded.
     backgroundColor: windowLook({}, ACRYLIC).backgroundColor,
     ...(ACRYLIC ? {backgroundMaterial: 'acrylic'} : {}),
+    ...(CUSTOM_FRAME ? {titleBarStyle: 'hidden'} : {}),
+    autoHideMenuBar: true, // the menu (with DevTools) still opens with Alt
     webPreferences: {
       preload: join(here, 'preload.cjs'),
       contextIsolation: true, // UI code cannot reach Electron/Node internals
@@ -97,7 +101,15 @@ function handle(channel, fn) {
 }
 
 function registerIpc() {
-  handle('app:info', () => ({engineVersion: ENGINE_VERSION, appVersion: app.getVersion(), projectsDir: store.dir, acrylic: ACRYLIC}));
+  handle('app:info', () => ({engineVersion: ENGINE_VERSION, appVersion: app.getVersion(), projectsDir: store.dir, acrylic: ACRYLIC, customFrame: CUSTOM_FRAME}));
+  // Custom title-bar buttons: only these three actions exist.
+  handle('window:control', (action) => {
+    if (!isWindowAction(action)) throw Error('Unknown window action.');
+    if (action === 'minimize') mainWindow.minimize();
+    else if (action === 'maximize') mainWindow.isMaximized() ? mainWindow.unmaximize() : mainWindow.maximize();
+    else mainWindow.close(); // goes through the save-before-close handshake
+    return {maximized: mainWindow.isMaximized()};
+  });
   // Theme and backdrop: only known values pass (normaliseLook); nothing else
   // about the window can be changed from the UI.
   handle('window:look', (look) => {

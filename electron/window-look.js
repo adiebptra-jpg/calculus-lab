@@ -42,3 +42,13 @@ export function windowLook(look, supported) {
     acrylic,
   };
 }
+
+/** The only window actions the UI may ask for (custom title-bar buttons). */
+export const WINDOW_ACTIONS = ['close', 'minimize', 'maximize'];
+export const isWindowAction = (action) => WINDOW_ACTIONS.includes(action);
+
+/**
+ * On Windows the native title bar is hidden and the UI draws its own
+ * close / minimise / maximise buttons in the glass toolbar.
+ */
+export const customFrame = (platform) => platform === 'win32';

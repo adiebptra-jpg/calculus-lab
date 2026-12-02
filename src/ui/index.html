@@ -12,7 +12,15 @@
      the script fills them in the chosen language. -->
 <body>
 <header class="bar">
-  <span class="brand"><span class="brand-mark" aria-hidden="true">∫</span>Calculus Lab</span>
+  <span class="bar-start">
+    <!-- Window buttons (Windows only; the native title bar is hidden). -->
+    <span id="windowControls" class="traffic" role="group" data-i18n-aria="window.controls" hidden>
+      <button type="button" class="close" data-action="close" data-i18n-aria="window.close"></button>
+      <button type="button" class="minimize" data-action="minimize" data-i18n-aria="window.minimize"></button>
+      <button type="button" class="maximize" data-action="maximize" data-i18n-aria="window.maximize"></button>
+    </span>
+    <span class="brand"><span class="brand-mark" aria-hidden="true">∫</span>Calculus Lab</span>
+  </span>
   <span id="projectName" class="project-name"></span>
   <span class="bar-end">
     <span id="saveStatus" class="status" role="status" aria-live="polite"></span>

@@ -83,6 +83,13 @@ async function start() {
   }
   app.info = await api.info();
   initLook(app.info);
+  if (app.info.customFrame) {
+    // Our own close / minimise / maximise; the toolbar becomes the drag handle
+    // (Windows itself maximises on a double-click there and keeps Aero Snap).
+    document.documentElement.classList.add('custom-frame');
+    $('windowControls').hidden = false;
+    for (const b of $('windowControls').querySelectorAll('[data-action]')) b.addEventListener('click', () => api.windowControl(b.dataset.action).catch(() => {}));
+  }
   const {project, recovered, fresh} = await openFirstProject();
   app.state = createState(project);
   app.fileMenu = createFileMenu($('fileMenu'), {
