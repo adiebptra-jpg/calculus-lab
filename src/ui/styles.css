@@ -311,7 +311,7 @@ input[type="range"]::-webkit-slider-thumb { appearance: none; width: 18px; heigh
 .curve-preview { margin: 6px 0 0 22px; padding: 6px 12px; font-size: 16px; }
 .curve:not(.active) .curve-preview { display: none; }
 .big-result .original .math { font-size: 26px; color: var(--muted); }
-.big-result .answer .math { font-size: 72px; }
+.big-result .answer .math { font-size: 36px; }
 
 /* Keypad button and popover (Functions, Matrices, Trigonometry) */
 .keypad-toggle { padding: 5px 10px; font-size: 14px; font-weight: 500; border-radius: 10px; color: var(--accent); }
@@ -321,7 +321,7 @@ input[type="range"]::-webkit-slider-thumb { appearance: none; width: 18px; heigh
   -webkit-backdrop-filter: blur(30px) saturate(1.15); backdrop-filter: blur(30px) saturate(1.15); }
 
 /* ---------- Smaller windows */
-@media (max-width: 1280px) { .workspace { grid-template-columns: 300px minmax(0, 1fr) 300px; } .big-result .answer .math { font-size: 56px; } }
+@media (max-width: 1280px) { .workspace { grid-template-columns: 300px minmax(0, 1fr) 300px; } .big-result .answer .math { font-size: 28px; } }
 @media (max-width: 1040px), (max-height: 700px) {
   body { overflow: auto; height: auto; }
   .workspace { height: auto; grid-template-columns: 1fr; }
