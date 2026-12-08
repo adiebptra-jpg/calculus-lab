@@ -51,7 +51,7 @@
 [hidden] { display: none !important; }
 html { height: 100%; background: var(--backdrop) fixed; }
 html[data-backdrop="desktop"] { background: rgb(247 241 232 / 30%); }
-html[data-theme="night"][data-background="dekstop"] { background: rgb(11 16 22 / 35%); }
+html[data-theme="night"][data-backdrop="desktop"] { background: rgb(11 16 22 / 35%); }
 body { margin: 0; height: 100%; min-height: 640px; display: flex; flex-direction: column; color: var(--text); background: transparent; overflow: hidden; }
 button, input, select, textarea { font: inherit; color: inherit; }
 input, select, textarea { width: 100%; min-width: 0; background: var(--field); border: 1px solid transparent; border-radius: 12px; padding: 11px 14px; font-size: 1rem; color: var(--text); }
