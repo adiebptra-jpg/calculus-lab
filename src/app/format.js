@@ -81,7 +81,8 @@ export function latexToText(latex, digits = 4) {
 export function pretty(source) {
   const sup = (digits) => [...digits].map((c) => SUPERSCRIPT[c]).join('');
   return String(source)
-    .replace(/\^\(?(-?\d+)\)?/g, (_, d) => sup(d))
+    // x^2 → x², x^(-1) → x⁻¹; a bracket is only taken when it wraps the exponent (keeps sqrt(x^2) intact).
+    .replace(/\^(?:\((-?\d+)\)|(\d+))/g, (_, wrapped, bare) => sup(wrapped ?? bare))
     .replace(/\s*\*\s*/g, '·')
     .replace(/(^|[(\s,[·])-(?=[\w(.])/g, '$1−')
     .replace(/([\w)²³⁰-⁹])\s*-\s*/g, '$1 − ')

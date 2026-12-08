@@ -6,7 +6,7 @@ import {scheduleSave} from '../save.js';
 import {runAlgebra, validateAlgebra} from '../../app/workspaces/algebra.js';
 import {stepCard, resultCard, buildKeypad} from '../parts.js';
 import {pretty} from '../../app/format.js';
-import {renderMath, bindPreview} from '../math-view.js';
+import {renderMath, bindPreview, fitFormulas, keepFitted} from '../math-view.js';
 
 let updatePreview = () => {};
 
@@ -39,6 +39,7 @@ export function rerender() {
       r.hasFunctions ? el('p', {class: 'hint', textContent: t('alg.functionsKept')}) : null,
     ),
   );
+  fitFormulas(box); // long results shrink to fit instead of being cut off at the sides
   fill($('algCards'),
     resultCard(t('alg.result'), pretty(r.result)),
     conditions ? resultCard(t('alg.conditions'), conditions) : null,
@@ -65,6 +66,7 @@ export function relabel() {
 
 export function wire() {
   updatePreview = bindPreview($('algExpression'), $('algPreview'));
+  keepFitted($('algResult'));
   $('algExpression').addEventListener('input', (e) => {
     app.state.update('algebra', (w) => ({...w, expression: e.target.value}));
     scheduleSave();

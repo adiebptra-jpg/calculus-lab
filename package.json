@@ -15,6 +15,7 @@
     "test": "node --test \"tests/**/*.test.mjs\"",
     "format": "prettier --write \"src/**/*.js\" \"electron/**/*.{js,cjs}\" \"tests/**/*.mjs\" \"scripts/**/*.mjs\"",
     "check": "npm test && npm audit --audit-level=high",
+    "dist": "npm run build && electron-builder --win",
     "format:check": "prettier --check \"src/**/*.js\" \"electron/**/*.{js,cjs}\" \"tests/**/*.mjs\" \"scripts/**/*.mjs\""
   },
   "dependencies": {
@@ -24,11 +25,35 @@
   },
   "devDependencies": {
     "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
     "esbuild": "0.25.10",
     "prettier": "^3.3.0"
   },
   "allowScripts": {
     "electron@45.5.0": true,
     "esbuild@0.25.10": true
+  },
+  "build": {
+    "appId": "com.lostndesa.calculuslab",
+    "productName": "Calculus Lab",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**",
+      "electron/**",
+      "src/**",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "electron/assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Calculus Lab"
+    }
   }
 }

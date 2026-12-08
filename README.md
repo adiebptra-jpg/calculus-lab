@@ -4,7 +4,7 @@ Ruang kerja matematika desktop (Windows) oleh Lost +n Desa: fungsi & grafik, alj
 
 Tampilan tersedia dalam **Bahasa Indonesia** (bawaan) dan **English**, dan bisa diganti lewat tombol di kanan atas.
 
-Status: **Tahap 1, fondasi**. Mesin matematika dari prototipe sudah dipindah, penyimpanan lokal baru sudah ada, dan UI-nya masih sementara. UI desain Figma dan FRIDAY menyusul.
+Status: **Tahap 2, UI desain Figma** (bagian 5). Layout tiga panel, tema kaca, editor rumus, langkah penyelesaian dua bahasa, dan grafik 3D z = f(x, y) sudah ada. Format proyek kini v3 (proyek v1/v2 dibuka otomatis). FRIDAY (tutor AI) masih ditunda, lihat `src/friday/README.md`.
 
 ## Menjalankan
 

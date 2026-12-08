@@ -40,10 +40,11 @@ function createWindow() {
     minWidth: 900,
     minHeight: 600,
     title: 'Calculus Lab',
+    icon: join(here, 'assets', 'icon.ico'),
     // Start with the default look (night, desktop backdrop); the UI sends the
     // viewer's own choice through window:look as soon as it has loaded.
-    backgroundColor: windowLook({}, ACRYLIC).backgroundColor,
-    ...(ACRYLIC ? {backgroundMaterial: 'acrylic'} : {}),
+    transparent: true,
+    backgroundColor: '#00000000',
     ...(CUSTOM_FRAME ? {titleBarStyle: 'hidden'} : {}),
     autoHideMenuBar: true, // the menu (with DevTools) still opens with Alt
     webPreferences: {
@@ -115,7 +116,7 @@ function registerIpc() {
   handle('window:look', (look) => {
     const result = windowLook(look, ACRYLIC);
     nativeTheme.themeSource = result.themeSource;
-    if (ACRYLIC) mainWindow.setBackgroundMaterial?.(result.material);
+    // if (ACRYLIC) mainWindow.setBackgroundMaterial?.(result.material);
     mainWindow.setBackgroundColor(result.backgroundColor);
     return {acrylic: result.acrylic};
   });
@@ -180,6 +181,7 @@ app.on('second-instance', () => {
 });
 
 app.whenReady().then(() => {
+  app.setAppUserModelId('com.lostndesa.calculuslab');
   // No camera, microphone, notifications, geolocation… for anyone.
   session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
   session.defaultSession.setPermissionCheckHandler(() => false);
