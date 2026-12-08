@@ -55,5 +55,8 @@
       "createDesktopShortcut": true,
       "shortcutName": "Calculus Lab"
     }
+  },
+  "overrides": {
+    "tar": "^8.1.5"
   }
 }
