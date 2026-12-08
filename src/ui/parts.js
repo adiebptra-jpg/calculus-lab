@@ -8,7 +8,7 @@ export const subscript = (text) => String(text).replace(/\b([fP])(\d+)/g, (_, na
 
 /** One result: small label above a large value. */
 export const resultCard = (label, value) =>
-  el('div', {class: 'card'}, el('span', {class: 'card-label', textContent: label}), el('span', {class: 'card-value formula', textContent: value}));
+  el('div', {class: 'card'}, el('span', {class: 'card-label', textContent: label}), el('span', {class: 'card-value formula', textContent: value, title: value})); // title: full text when it is cut short
 
 /** One solution step: number, title, formula, optional note and extra nodes. */
 export function stepCard(n, title, formula, note, ...extra) {
